@@ -11,6 +11,17 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// debug_incrementalOnePass
+List debug_incrementalOnePass(const List& dataList);
+RcppExport SEXP _ChartPatterns_debug_incrementalOnePass(SEXP dataListSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
+    rcpp_result_gen = Rcpp::wrap(debug_incrementalOnePass(dataList));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fastFind
 Rcpp::DataFrame fastFind(IntegerVector PrePro_indexFilter, NumericVector Original_times, NumericVector Original_prices);
 RcppExport SEXP _ChartPatterns_fastFind(SEXP PrePro_indexFilterSEXP, SEXP Original_timesSEXP, SEXP Original_pricesSEXP) {
@@ -60,6 +71,39 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< NumericVector >::type Original_times(Original_timesSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type Original_prices(Original_pricesSEXP);
     rcpp_result_gen = Rcpp::wrap(fastFind_chaosRegin(PrePro_indexFilter, Original_times, Original_prices));
+    return rcpp_result_gen;
+END_RCPP
+}
+// FindTurningPoints
+IntegerVector FindTurningPoints(NumericVector data);
+RcppExport SEXP _ChartPatterns_FindTurningPoints(SEXP dataSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type data(dataSEXP);
+    rcpp_result_gen = Rcpp::wrap(FindTurningPoints(data));
+    return rcpp_result_gen;
+END_RCPP
+}
+// incrementalSingleApproachIII
+List incrementalSingleApproachIII(const List& dataList);
+RcppExport SEXP _ChartPatterns_incrementalSingleApproachIII(SEXP dataListSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
+    rcpp_result_gen = Rcpp::wrap(incrementalSingleApproachIII(dataList));
+    return rcpp_result_gen;
+END_RCPP
+}
+// incrementalSingleApproachII
+List incrementalSingleApproachII(const List& dataList);
+RcppExport SEXP _ChartPatterns_incrementalSingleApproachII(SEXP dataListSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
+    rcpp_result_gen = Rcpp::wrap(incrementalSingleApproachII(dataList));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -116,6 +160,62 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// helpPatternRex
+List helpPatternRex(const List& dataList, Function patternRecognitionFunction);
+RcppExport SEXP _ChartPatterns_helpPatternRex(SEXP dataListSEXP, SEXP patternRecognitionFunctionSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
+    Rcpp::traits::input_parameter< Function >::type patternRecognitionFunction(patternRecognitionFunctionSEXP);
+    rcpp_result_gen = Rcpp::wrap(helpPatternRex(dataList, patternRecognitionFunction));
+    return rcpp_result_gen;
+END_RCPP
+}
+// incrementalOnePass
+List incrementalOnePass(const List& dataList);
+RcppExport SEXP _ChartPatterns_incrementalOnePass(SEXP dataListSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
+    rcpp_result_gen = Rcpp::wrap(incrementalOnePass(dataList));
+    return rcpp_result_gen;
+END_RCPP
+}
+// incrementalOnePass_bkp
+List incrementalOnePass_bkp(const List& dataList);
+RcppExport SEXP _ChartPatterns_incrementalOnePass_bkp(SEXP dataListSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
+    rcpp_result_gen = Rcpp::wrap(incrementalOnePass_bkp(dataList));
+    return rcpp_result_gen;
+END_RCPP
+}
+// incrementalOnePass_test
+List incrementalOnePass_test(const List& dataList);
+RcppExport SEXP _ChartPatterns_incrementalOnePass_test(SEXP dataListSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
+    rcpp_result_gen = Rcpp::wrap(incrementalOnePass_test(dataList));
+    return rcpp_result_gen;
+END_RCPP
+}
+// incrementalPatternRex
+List incrementalPatternRex(const List& dataList);
+RcppExport SEXP _ChartPatterns_incrementalPatternRex(SEXP dataListSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
+    rcpp_result_gen = Rcpp::wrap(incrementalPatternRex(dataList));
+    return rcpp_result_gen;
+END_RCPP
+}
 // linearInterpolation
 double linearInterpolation(double x1, double x2, double y1, double y2, double atPosition);
 RcppExport SEXP _ChartPatterns_linearInterpolation(SEXP x1SEXP, SEXP x2SEXP, SEXP y1SEXP, SEXP y2SEXP, SEXP atPositionSEXP) {
@@ -148,14 +248,23 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_ChartPatterns_debug_incrementalOnePass", (DL_FUNC) &_ChartPatterns_debug_incrementalOnePass, 1},
     {"_ChartPatterns_fastFind", (DL_FUNC) &_ChartPatterns_fastFind, 3},
     {"_ChartPatterns_FastFindII", (DL_FUNC) &_ChartPatterns_FastFindII, 3},
     {"_ChartPatterns_FastFindII_chaosRegin", (DL_FUNC) &_ChartPatterns_FastFindII_chaosRegin, 3},
     {"_ChartPatterns_fastFind_chaosRegin", (DL_FUNC) &_ChartPatterns_fastFind_chaosRegin, 3},
+    {"_ChartPatterns_FindTurningPoints", (DL_FUNC) &_ChartPatterns_FindTurningPoints, 1},
+    {"_ChartPatterns_incrementalSingleApproachIII", (DL_FUNC) &_ChartPatterns_incrementalSingleApproachIII, 1},
+    {"_ChartPatterns_incrementalSingleApproachII", (DL_FUNC) &_ChartPatterns_incrementalSingleApproachII, 1},
     {"_ChartPatterns_UltraFastFind", (DL_FUNC) &_ChartPatterns_UltraFastFind, 3},
     {"_ChartPatterns_fastDetectSHSiSHS", (DL_FUNC) &_ChartPatterns_fastDetectSHSiSHS, 3},
     {"_ChartPatterns_findPatterns", (DL_FUNC) &_ChartPatterns_findPatterns, 3},
     {"_ChartPatterns_getSlope", (DL_FUNC) &_ChartPatterns_getSlope, 4},
+    {"_ChartPatterns_helpPatternRex", (DL_FUNC) &_ChartPatterns_helpPatternRex, 2},
+    {"_ChartPatterns_incrementalOnePass", (DL_FUNC) &_ChartPatterns_incrementalOnePass, 1},
+    {"_ChartPatterns_incrementalOnePass_bkp", (DL_FUNC) &_ChartPatterns_incrementalOnePass_bkp, 1},
+    {"_ChartPatterns_incrementalOnePass_test", (DL_FUNC) &_ChartPatterns_incrementalOnePass_test, 1},
+    {"_ChartPatterns_incrementalPatternRex", (DL_FUNC) &_ChartPatterns_incrementalPatternRex, 1},
     {"_ChartPatterns_linearInterpolation", (DL_FUNC) &_ChartPatterns_linearInterpolation, 5},
     {"_ChartPatterns_safeLinearInterpolation", (DL_FUNC) &_ChartPatterns_safeLinearInterpolation, 5},
     {NULL, NULL, 0}

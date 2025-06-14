@@ -8,14 +8,21 @@ Rcpp::List fastDetectSHSiSHS(
     NumericVector Original_times,
     NumericVector Original_prices
 ) {
-    int M = PrePro_indexFilter.size();
-    int N = Original_times.size();
-    // Raw pointers for speed
-    const int*   idx = PrePro_indexFilter.begin();
-    const double* T  = Original_times.begin();
-    const double* P  = Original_prices.begin();
-    const double* FT = Original_times.begin();
-    const double* FP = Original_prices.begin();
+    // CRITICAL FIX: Extract PIPs first, then work on the filtered data
+    NumericVector QuerySeries_times = Original_times[PrePro_indexFilter];
+    NumericVector QuerySeries_prices = Original_prices[PrePro_indexFilter];
+    
+    int M = QuerySeries_prices.size();  // Size of PIP series, not original
+    int N = Original_times.size();      // Size of original series (for breakout detection)
+    
+    // Raw pointers for speed - now pointing to PIP data
+    const int*    idx = PrePro_indexFilter.begin();  // Original indices of PIPs
+    
+    const double* T   = QuerySeries_times.begin();   // PIP timestamps
+    const double* P   = QuerySeries_prices.begin();  // PIP prices
+
+    const double* FT  = Original_times.begin();      // Original timestamps (for breakout)
+    const double* FP  = Original_prices.begin();     // Original prices (for breakout)
 
     std::vector<std::string> PatternName;
     std::vector<bool> validPattern;
@@ -67,13 +74,13 @@ Rcpp::List fastDetectSHSiSHS(
         int bo = -1;
         for (int j = orig5 + 1; j + 1 < N; ++j) {
             double y = slope * FT[j] + intercept;
-            // invalidation
+            // invalidation if price is higher than pivot point 5
             if (isSHS && FP[j] > p5) break;
             if (isISHS && FP[j] < p5) break;
-            // breakout
-            if ((isSHS  && FP[j] <  y && FP[j+1] <  p5) ||
+            // breakout if price is lower than neckline line
+            if ((isSHS  && FP[j] <  y && FP[j+1] <  p5) || // we allow the next point to cross back over the neckline line but it still must be below the right shoulder top
                 (isISHS && FP[j] >  y && FP[j+1] >  p5)) {
-                bo = j + 1;
+                bo = j; // breakout index
                 break;
             }
         }
@@ -83,6 +90,11 @@ Rcpp::List fastDetectSHSiSHS(
         firstIndexPrePro.push_back(i + 1);
         firstIndexOriginal.push_back(idx[i] + 1);
         breakoutIndexinOrig.push_back(bo >= 0 ? bo + 1 : NA_INTEGER);
+
+        // load dynamic hooks if needed
+        // loadHooks(i, j, bo, isSHS, isISHS, slope, intercept, p0, p1, p2, p3, p4, p5, y, FP, FT);
+
+
     }
 
     // assemble DataFrame

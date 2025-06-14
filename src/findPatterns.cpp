@@ -440,7 +440,7 @@ Rcpp::List findPatterns(IntegerVector PrePro_indexFilter,
             }
         }
         
-        Rcpp::Rcout << "Detection complete. Found " << patternNames.size() << " patterns." << std::endl;
+        // Rcpp::Rcout << "Detection complete. Found " << patternNames.size() << " patterns." << std::endl;
         
         // Make sure we have at least one pattern before creating DataFrames
         size_t patternInfoSize = patternNames.size();
