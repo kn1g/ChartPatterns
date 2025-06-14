@@ -7,3 +7,6 @@ src/*.so
 src/*.dll
 .Rproj
 .DS_Store
+*.pdf
+.vscode
+*.log
