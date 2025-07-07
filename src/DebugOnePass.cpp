@@ -18,7 +18,6 @@ struct PatternMeta {
 
 // [[Rcpp::export]]
 List debug_incrementalOnePass(const List& dataList) {
-    Rcout << "Unpack Data" << std::endl;
 
     IntegerVector PIPData = dataList["PIPData"];
 
@@ -26,8 +25,6 @@ List debug_incrementalOnePass(const List& dataList) {
     List ts = dataList["TSData"];
     NumericVector date    = ts["DATE"];
     NumericVector price   = ts["PRICE"];
-
-    Rcout << "Unpacking Done" << std::endl;
 
     int M = PIPData.size(),
         N = price.size();
@@ -42,7 +39,6 @@ List debug_incrementalOnePass(const List& dataList) {
     std::vector<PatternMeta> metas;
     metas.reserve(M);
 
-    Rcout << "Phase 1 Done" << std::endl;
 
         for (int k = 2; k < M; ++k) {
         int idx = PIPData[k] - 1;
@@ -120,8 +116,6 @@ List debug_incrementalOnePass(const List& dataList) {
                   return a.endIdx < b.endIdx;
               });
 
-    Rcout << "Phase 2 Done" << std::endl;
-
         for (int j = 0; j < N; ++j) {
         // add newly formed patterns
         while (nextMeta < metas.size() && metas[nextMeta].endIdx == j) {
@@ -160,16 +154,7 @@ List debug_incrementalOnePass(const List& dataList) {
         }
     }
 
-    Rcout << "Phase 3 Done" << std::endl;
 
-        Rcpp::Rcout 
-  << "sizes: name="  << out_patternName.size()
-  << " valid="      << out_validPattern.size()
-  << " firstPP="    << out_firstIndexinPrePro.size()
-  << " firstOrig="  << out_firstIndexinOriginal.size()
-  << " breakout="   << out_breakoutIndexinOrig.size()
-  << " PIPlvl="     << out_PIPlvl.size()
-  << "\n";
 
     // now build the DataFrame, knowing all lengths match
     return DataFrame::create(

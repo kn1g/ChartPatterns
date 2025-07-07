@@ -15,9 +15,18 @@ dataList <- list(
   TSData  = list(DATE = DATE, PRICE = PRICE),
   PIPData = USAll_withPIPs[[dataN]]$PIPData
 )
-dataList_wrong <- list(
+dataList_sortedPIPs <- list(
   TSData  = list(DATE = DATE, PRICE = PRICE),
   PIPData = indices
+)
+
+dataList_ZeroBased <- list(
+  TSData  = list(DATE = DATE, PRICE = PRICE),
+  PIPData = indices - 1L
+)
+dataList_sortedPIPs_zeroBased <- list(
+  TSData  = list(DATE = DATE, PRICE = PRICE),
+  PIPData = indices - 1L
 )
 
 print(dataN)
@@ -80,17 +89,29 @@ compPatSetsSam <- function(y,   # dataframe
 
 # --- 1) Benchmark performance ---
 benchmark_results <- microbenchmark(
-  #findPatterns        = { res1 <- helpPatternRex(dataList,    findPatterns) },
-  incrementalSingleApproachII  = { res1 <- incrementalSingleApproachII(dataList_wrong)},
-  # FastFindII          = { res2 <- helpPatternRex(dataList,    FastFindII) }, 
+
+  fastPatternRexOptimized  = { res1 <- fastPatternRexOptimized(dataList_sortedPIPs )},
   incrementalOnePass    = { res2 <- incrementalOnePass(dataList) },
   FastFindII_chaos    = { res3 <- helpPatternRex(dataList,    FastFindII_chaosRegin) },
   fastFind_chaos      = { res4 <- helpPatternRex(dataList,    fastFind_chaosRegin) },
   UltraFastFind       = { res5 <- helpPatternRex(dataList,    UltraFastFind) },
   fastDetectSHSiSHS   = { res6 <- helpPatternRex(dataList,    fastDetectSHSiSHS) },
-  incrementalSingleApproachIII         = { res7 <- incrementalSingleApproachIII(dataList_wrong) },
-  incrementalOnePass_test  = { res8 <- incrementalOnePass_test(dataList_wrong)},
-  times = 1
+  anotherShittyVersion         = { res7 <- anotherShittyVersion(dataList) },
+  detectSHSPatterns_111  = { res8 <- detectSHSPatterns_111(dataList)},
+  
+  # incrementalOnePass_IV  = { res9 <- incrementalOnePass_IV(dataList_sortedPIPs)},
+  debug_incrementalOnePass  = { res10 <- debug_incrementalOnePass(dataList_sortedPIPs)},
+  fastFind_chaosRegin  = { res12 <- helpPatternRex(dataList,    FastFindII_chaosRegin)},
+  FastFindII          = { res13 <- helpPatternRex(dataList,    FastFindII) }, 
+  fastFind          = { res14 <- helpPatternRex(dataList,    fastFind) }, 
+  FastFindII_chaosRegin          = { res14 <- helpPatternRex(dataList,    FastFindII_chaosRegin) },
+  fastPatternRexOptimized_bkp  = { res15 <- fastPatternRexOptimized_bkp(dataList)},
+  findPatterns        = { res16 <- helpPatternRex(dataList,    findPatterns) },
+  fastCompletePatternScan  = { res17 <- incrementalSingleApproachIII(dataList_sortedPIPs)},
+  twoRuns  = { res18 <- twoRuns(dataList)},
+  
+
+  times = 10
 )
 
 print(benchmark_results)
@@ -105,9 +126,10 @@ pat55 <- bind_rows(res5)
 pat66 <- bind_rows(res6)
 pat77 <- bind_rows(res7)
 pat88 <- bind_rows(res8)
+pat18 <- bind_rows(res18)
 
 pat111 <-compPatSetsSam(pat11, c("patternInfo.PatternName","patternInfo.firstIndexinOriginal"), NULL)
-pat222 <-compPatSetsSam(pat22, c("patternInfo.PatternName","patternInfo.firstIndexinOriginal"), c("patternInfo.PatternName", "patternInfo.breakoutIndexinOrig"))
+#pat222 <-compPatSetsSam(pat22, c("patternInfo.PatternName","patternInfo.firstIndexinOriginal"), c("patternInfo.PatternName", "patternInfo.breakoutIndexinOrig"))
 pat333 <-compPatSetsSam(pat33, c("patternInfo.PatternName","patternInfo.firstIndexinOriginal"), c("patternInfo.PatternName", "patternInfo.breakoutIndexinOrig"))
 pat444 <-compPatSetsSam(pat44, c("patternInfo.PatternName","patternInfo.firstIndexinOriginal"), c("patternInfo.PatternName", "patternInfo.breakoutIndexinOrig"))
 pat555 <-compPatSetsSam(pat55, c("patternInfo.PatternName","patternInfo.firstIndexinOriginal"), c("patternInfo.PatternName", "patternInfo.breakoutIndexinOrig"))
@@ -123,7 +145,7 @@ pat888 <-compPatSetsSam(pat88, c("patternInfo.PatternName","patternInfo.firstInd
 # 
 # pat777$patternInfo.breakoutIndexinOrig <- pat777$patternInfo.breakoutIndexinOrig - 1
 # pat777$patternInfo.firstIndexinPrePro <- pat777$patternInfo.firstIndexinPrePro + 1
-# pat888$PIPlvl <- pat888$PIPlvl 
+# pat888$PIPlvl <- pat888$PIPlvl -7
 # 
 # 
 # pat888$patternInfo.firstIndexinPrePro <- pat888$patternInfo.firstIndexinPrePro + 1

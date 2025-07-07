@@ -93,6 +93,10 @@ incrementalSingleApproachII <- function(dataList) {
     .Call(`_ChartPatterns_incrementalSingleApproachII`, dataList)
 }
 
+twoRuns <- function(dataList, debug = FALSE) {
+    .Call(`_ChartPatterns_twoRuns`, dataList, debug)
+}
+
 #' @name UltraFastFind
 #' @title Ultra Optimized Pattern Detection: SHS and iSHS
 #' @description High-performance implementation for detecting Shoulder-Head-Shoulder (SHS) and 
@@ -117,9 +121,25 @@ UltraFastFind <- function(PrePro_indexFilter, Original_times, Original_prices) {
     .Call(`_ChartPatterns_UltraFastFind`, PrePro_indexFilter, Original_times, Original_prices)
 }
 
+anotherShittyVersion <- function(dataList) {
+    .Call(`_ChartPatterns_anotherShittyVersion`, dataList)
+}
+
 #' @export
 fastDetectSHSiSHS <- function(PrePro_indexFilter, Original_times, Original_prices) {
     .Call(`_ChartPatterns_fastDetectSHSiSHS`, PrePro_indexFilter, Original_times, Original_prices)
+}
+
+fastPatternRexOptimized_bkp <- function(dataList) {
+    .Call(`_ChartPatterns_fastPatternRexOptimized_bkp`, dataList)
+}
+
+fastPatternRexOptimized <- function(dataList) {
+    .Call(`_ChartPatterns_fastPatternRexOptimized`, dataList)
+}
+
+findPIPSelective <- function(x, y) {
+    .Call(`_ChartPatterns_findPIPSelective`, x, y)
 }
 
 #' @name findPatterns
@@ -179,6 +199,10 @@ incrementalOnePass_bkp <- function(dataList) {
     .Call(`_ChartPatterns_incrementalOnePass_bkp`, dataList)
 }
 
+fastCompletePatternScan <- function(dataList) {
+    .Call(`_ChartPatterns_fastCompletePatternScan`, dataList)
+}
+
 incrementalOnePass_test <- function(dataList) {
     .Call(`_ChartPatterns_incrementalOnePass_test`, dataList)
 }
@@ -217,5 +241,9 @@ linearInterpolation <- function(x1, x2, y1, y2, atPosition) {
 #' @export
 safeLinearInterpolation <- function(x1, x2, y1, y2, atPosition) {
     .Call(`_ChartPatterns_safeLinearInterpolation`, x1, x2, y1, y2, atPosition)
+}
+
+detectSHSPatterns_111 <- function(dataList) {
+    .Call(`_ChartPatterns_detectSHSPatterns_111`, dataList)
 }
 

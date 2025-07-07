@@ -25,12 +25,6 @@ tryCatch({
 # Set compilation flags for debugging
 Sys.setenv(PKG_CXXFLAGS="-g -O0 -std=c++17 -Wall")
 
-# Check if UltraFastFind.cpp exists
-if (file.exists("src/UltraFastFind.cpp")) {
-  cat("Found UltraFastFind.cpp in src directory.\n")
-} else {
-  cat("WARNING: UltraFastFind.cpp not found in src directory!\n")
-}
 
 # Compile the package
 cat("Compiling package with debugging enabled...\n")

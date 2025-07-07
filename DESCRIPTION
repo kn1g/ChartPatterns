@@ -12,6 +12,9 @@ LazyData: TRUE
 Imports:
     Rcpp,
     xts,
-    RcppEigen
+    RcppEigen,
+    ggplot2,
+    dplyr,
+    gridExtra
 LinkingTo: Rcpp, xts, RcppEigen
 RoxygenNote: 7.3.1
