@@ -26,14 +26,24 @@ List helpPatternRex(const List& dataList, Function patternRecognitionFunction, b
 
     if (debug) {
         Rcout << "\n=== STARTING helpPatternRex PATTERN DETECTION ===" << std::endl;
+        Rcout << "Algorithm: Two-step incremental approach with helper function" << std::endl;
         Rcout << "Total PIPs available: " << num_PIP << std::endl;
-        Rcout << "Original series length: " << date.size() << std::endl;
-        Rcout << "PIP discovery order: ";
+        Rcout << "Original series length (N): " << date.size() << std::endl;
+        Rcout << "Processing range: PIP levels 8 to " << (num_PIP - 1) << std::endl;
+        
+        Rcout << "\nPIP Management Strategy:" << std::endl;
+        Rcout << "  1. PIPs provided in discovery order (1-based R indices)" << std::endl;
+        Rcout << "  2. For each level: take prefix, convert to 0-based, sort by time" << std::endl;
+        Rcout << "  3. Apply FindTurningPoints to reduce to true turning points" << std::endl;
+        Rcout << "  4. Call helper function for pattern detection" << std::endl;
+        
+        Rcout << "\nPIP discovery order (first 10): ";
         for (int k = 0; k < std::min(10, num_PIP); k++) {
             Rcout << PIPData[k] << " ";
         }
         if (num_PIP > 10) Rcout << "... (showing first 10)";
         Rcout << std::endl;
+        Rcout << "====================================================" << std::endl;
     }
 
     List SHSFormations;
@@ -41,7 +51,7 @@ List helpPatternRex(const List& dataList, Function patternRecognitionFunction, b
     // Only meaningful when we have >6 pivots
     if (num_PIP > 7) {
         if (debug) {
-            Rcout << "\nProcessing PIP levels 7 to " << (num_PIP - 1) << std::endl;
+            Rcout << "\nProcessing PIP levels 8 to " << (num_PIP - 1) << std::endl;
         }
         
         // i is the index of the last pivot included in the prefix
@@ -49,6 +59,18 @@ List helpPatternRex(const List& dataList, Function patternRecognitionFunction, b
             if (debug) {
                 Rcout << "\n--- PROCESSING PIP LEVEL " << (i + 1) << " (i=" << i << ") ---" << std::endl;
                 Rcout << "Taking first " << (i + 1) << " PIPs from discovery order" << std::endl;
+                Rcout << "Discovery order indices (1-based): ";
+                for (int k = 0; k <= i; k++) {
+                    Rcout << PIPData[k] << " ";
+                }
+                Rcout << std::endl;
+                
+                // NEW: Show discovery order prices
+                Rcout << "Discovery order prices: ";
+                for (int k = 0; k <= i; k++) {
+                    Rcout << price[PIPData[k] - 1] << " ";
+                }
+                Rcout << std::endl;
             }
             
             // Build 0-based, sorted pivot indices for this prefix of size i+1
@@ -71,6 +93,13 @@ List helpPatternRex(const List& dataList, Function patternRecognitionFunction, b
                 }
                 Rcout << std::endl;
                 
+                // NEW: Show time-sorted prices
+                Rcout << "Time-sorted prices: ";
+                for (int k = 0; k < indices.size(); k++) {
+                    Rcout << price[indices[k]] << " ";
+                }
+                Rcout << std::endl;
+                
                 Rcout << "Pattern points (Index, Time, Price):" << std::endl;
                 for (int k = 0; k < std::min(10, (int)indices.size()); k++) {
                     Rcout << "  " << (k+1) << ". [" << indices[k] << ", " 
@@ -90,6 +119,24 @@ List helpPatternRex(const List& dataList, Function patternRecognitionFunction, b
                 Rcout << std::endl;
                 
                 Rcout << "Turning points reduced from " << indices.size() << " to " << tp.size() << " PIPs" << std::endl;
+                
+                // NEW: Show which PIPs were filtered out by FindTurningPoints
+                if (tp.size() < indices.size()) {
+                    Rcout << "PIPs filtered out by FindTurningPoints:" << std::endl;
+                    std::vector<bool> kept(indices.size(), false);
+                    for (int k = 0; k < tp.size(); k++) {
+                        kept[tp[k]] = true;
+                    }
+                    for (int k = 0; k < indices.size(); k++) {
+                        if (!kept[k]) {
+                            Rcout << "  Filtered: Index " << indices[k] << ", Price " << price[indices[k]];
+                            if (k > 0 && k < indices.size() - 1) {
+                                Rcout << " (between " << price[indices[k-1]] << " and " << price[indices[k+1]] << ")";
+                            }
+                            Rcout << std::endl;
+                        }
+                    }
+                }
             }
             
             indices = indices[tp];
@@ -98,6 +145,13 @@ List helpPatternRex(const List& dataList, Function patternRecognitionFunction, b
                 Rcout << "Final turning point indices: ";
                 for (int k = 0; k < indices.size(); k++) {
                     Rcout << indices[k] << " ";
+                }
+                Rcout << std::endl;
+                
+                // NEW: Show final turning point prices
+                Rcout << "Final turning point prices: ";
+                for (int k = 0; k < indices.size(); k++) {
+                    Rcout << price[indices[k]] << " ";
                 }
                 Rcout << std::endl;
                 
@@ -112,7 +166,8 @@ List helpPatternRex(const List& dataList, Function patternRecognitionFunction, b
             // Only proceed when still >6 pivots
             if (indices.size() > 7) {
                 if (debug) {
-                    Rcout << "\nCalling pattern recognition function with " << indices.size() << " turning points" << std::endl;
+                    Rcout << "\n*** CALLING PATTERN RECOGNITION FUNCTION ***" << std::endl;
+                    Rcout << "Input: " << indices.size() << " turning points" << std::endl;
                 }
                 
                 // Call the pattern-recognition function
@@ -200,6 +255,7 @@ List helpPatternRex(const List& dataList, Function patternRecognitionFunction, b
 
     if (debug) {
         Rcout << "\n=== helpPatternRex FINAL SUMMARY ===" << std::endl;
+        Rcout << "Algorithm: Two-step incremental approach with helper function" << std::endl;
         Rcout << "Total PIP levels processed: " << std::max(0, num_PIP - 8) << std::endl;
         Rcout << "DataFrames with patterns: " << SHSFormations.size() << std::endl;
         
@@ -210,7 +266,7 @@ List helpPatternRex(const List& dataList, Function patternRecognitionFunction, b
         int totalISHS = 0;
         
         for (int df_idx = 0; df_idx < SHSFormations.size(); df_idx++) {
-            DataFrame df = SHSFormations[df_idx];
+            DataFrame df = as<DataFrame>(SHSFormations[df_idx]);
             if (df.containsElementNamed("patternInfo.PatternName")) {
                 std::vector<std::string> patternNames = df["patternInfo.PatternName"];
                 totalPatterns += patternNames.size();
@@ -229,12 +285,16 @@ List helpPatternRex(const List& dataList, Function patternRecognitionFunction, b
             }
         }
         
-        Rcout << "Total patterns found: " << totalPatterns << std::endl;
-        Rcout << "Valid patterns: " << totalValidPatterns << std::endl;
-        Rcout << "Invalid patterns: " << (totalPatterns - totalValidPatterns) << std::endl;
-        Rcout << "SHS patterns: " << totalSHS << std::endl;
-        Rcout << "iSHS patterns: " << totalISHS << std::endl;
-        Rcout << "================================" << std::endl;
+        Rcout << "Pattern breakdown:" << std::endl;
+        Rcout << "  Total patterns found: " << totalPatterns << std::endl;
+        Rcout << "  Valid patterns: " << totalValidPatterns << std::endl;
+        Rcout << "  Invalid patterns: " << (totalPatterns - totalValidPatterns) << std::endl;
+        Rcout << "  SHS patterns: " << totalSHS << std::endl;
+        Rcout << "  iSHS patterns: " << totalISHS << std::endl;
+        if (totalPatterns > 0) {
+            Rcout << "  Overall valid rate: " << (totalValidPatterns * 100.0 / totalPatterns) << "%" << std::endl;
+        }
+        Rcout << "====================================================" << std::endl;
     }
 
     return SHSFormations;

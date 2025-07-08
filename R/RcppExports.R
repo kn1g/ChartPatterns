@@ -50,6 +50,7 @@ FastFindII <- function(PrePro_indexFilter, Original_times, Original_prices) {
 #' @param PrePro_indexFilter Vector of indices identifying pivot points in the original data series
 #' @param Original_times Vector with timestamps or indices for each data point
 #' @param Original_prices Vector with price values corresponding to each timestamp
+#' @param debug Boolean flag to enable detailed debugging output
 #' @return Returns a list containing:
 #'    - patternInfo: DataFrame with pattern identification and trend information
 #'    - Features2: DataFrame with pattern point timestamps and prices
@@ -61,8 +62,8 @@ FastFindII <- function(PrePro_indexFilter, Original_times, Original_prices) {
 NULL
 
 #' @export
-FastFindII_chaosRegin <- function(PrePro_indexFilter, Original_times, Original_prices) {
-    .Call(`_ChartPatterns_FastFindII_chaosRegin`, PrePro_indexFilter, Original_times, Original_prices)
+FastFindII_chaosRegin <- function(PrePro_indexFilter, Original_times, Original_prices, debug = FALSE) {
+    .Call(`_ChartPatterns_FastFindII_chaosRegin`, PrePro_indexFilter, Original_times, Original_prices, debug)
 }
 
 #' @name fastFind
@@ -185,10 +186,11 @@ getSlope <- function(x1, x2, y1, y2) {
 #' @param dataList A list with components TSData (DATE, PRICE) and PIPData (pivot indices)
 #' @param patternRecognitionFunction An Rcpp::Function that takes (indices, date, price) and returns
 #'        either a DataFrame of results or a List("error"=string) on invalid input.
+#' @param debug Boolean flag to enable detailed debugging output
 #' @return A list of DataFrames (one per pattern found), each with a PIPlvl column.
 #' @export
-helpPatternRex <- function(dataList, patternRecognitionFunction) {
-    .Call(`_ChartPatterns_helpPatternRex`, dataList, patternRecognitionFunction)
+helpPatternRex <- function(dataList, patternRecognitionFunction, debug = FALSE) {
+    .Call(`_ChartPatterns_helpPatternRex`, dataList, patternRecognitionFunction, debug)
 }
 
 incrementalOnePass <- function(dataList) {

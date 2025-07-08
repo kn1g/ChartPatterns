@@ -8,6 +8,7 @@ using namespace Rcpp;
 //' @param PrePro_indexFilter Vector of indices identifying pivot points in the original data series
 //' @param Original_times Vector with timestamps or indices for each data point
 //' @param Original_prices Vector with price values corresponding to each timestamp
+//' @param debug Boolean flag to enable detailed debugging output
 //' @return Returns a list containing:
 //'    - patternInfo: DataFrame with pattern identification and trend information
 //'    - Features2: DataFrame with pattern point timestamps and prices
@@ -21,7 +22,8 @@ using namespace Rcpp;
 // [[Rcpp::export]]
 List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
               NumericVector Original_times,
-              NumericVector Original_prices
+              NumericVector Original_prices,
+              bool debug = false
 ){
 
     // Controls whether the index starts at zero
@@ -33,6 +35,30 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
   // Extract pivot points from the original dataset
   NumericVector QuerySeries_times  = Original_times[PrePro_indexFilter];
   NumericVector QuerySeries_prices = Original_prices[PrePro_indexFilter];
+  
+  if (debug) {
+    Rcout << "\n=== STARTING FastFindII_chaosRegin PATTERN DETECTION ===" << std::endl;
+    Rcout << "Algorithm: Direct pattern search with comprehensive breakout detection" << std::endl;
+    Rcout << "PIP series length (M): " << QuerySeries_prices.size() << std::endl;
+    Rcout << "Original series length (N): " << Original_times.size() << std::endl;
+    Rcout << "Processing range: i = 0 to " << (QuerySeries_prices.size() - 7) << std::endl;
+    
+    Rcout << "\nPIP Management Strategy:" << std::endl;
+    Rcout << "  1. PIPs provided as PrePro_indexFilter (0-based indices)" << std::endl;
+    Rcout << "  2. Extract corresponding times and prices to QuerySeries" << std::endl;
+    Rcout << "  3. Direct sliding window over consecutive PIP sequences" << std::endl;
+    Rcout << "  4. Pattern detection in each 6-PIP window" << std::endl;
+    Rcout << "  5. Immediate breakout search for each detected pattern" << std::endl;
+    
+    Rcout << "\nPIP indices and data (first 10):" << std::endl;
+    for (int k = 0; k < std::min(10, (int)QuerySeries_prices.size()); k++) {
+      Rcout << "  PIP[" << k << "]: OrigIdx=" << PrePro_indexFilter[k] 
+            << ", Time=" << QuerySeries_times[k] 
+            << ", Price=" << QuerySeries_prices[k] << std::endl;
+    }
+    if (QuerySeries_prices.size() > 10) Rcout << "  ... (showing first 10)" << std::endl;
+    Rcout << "====================================================" << std::endl;
+  }
   
   // Output containers
   std::vector<std::string> PatternName;      // Type of pattern (SHS or iSHS)
@@ -102,6 +128,56 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
   // Main loop
   for(int i = 0; i <= n - 7; i++){
     
+    if (debug && i < 3) { // Limit debug output to first few iterations to avoid spam
+      Rcout << "\n--- MAIN LOOP i=" << i << " ---" << std::endl;
+      Rcout << "Pattern window: PIPs " << i << " to " << (i+5) << " in QuerySeries" << std::endl;
+      Rcout << "Original indices: ";
+      for (int k = 0; k < 6; k++) {
+        Rcout << PrePro_indexFilter[i+k] << " ";
+      }
+      Rcout << std::endl;
+      Rcout << "Times: ";
+      for (int k = 0; k < 6; k++) {
+        Rcout << QuerySeries_times[i+k] << " ";
+      }
+      Rcout << std::endl;
+      Rcout << "Prices: ";
+      for (int k = 0; k < 6; k++) {
+        Rcout << QuerySeries_prices[i+k] << " ";
+      }
+      Rcout << std::endl;
+      
+      // NEW: Detailed price comparison analysis for pattern validation
+      Rcout << "\nPrice relationships for pattern validation:" << std::endl;
+      Rcout << "  Price[0] vs Price[1]: " << QuerySeries_prices[i] << " vs " << QuerySeries_prices[i+1] 
+            << " (P[0] < P[1]: " << (QuerySeries_prices[i] < QuerySeries_prices[i+1]) << ")" << std::endl;
+      Rcout << "  Price[0] vs Price[2]: " << QuerySeries_prices[i] << " vs " << QuerySeries_prices[i+2] 
+            << " (P[0] < P[2]: " << (QuerySeries_prices[i] < QuerySeries_prices[i+2]) << ")" << std::endl;
+      Rcout << "  Price[1] vs Price[3]: " << QuerySeries_prices[i+1] << " vs " << QuerySeries_prices[i+3] 
+            << " (P[1] < P[3]: " << (QuerySeries_prices[i+1] < QuerySeries_prices[i+3]) << ")" << std::endl;
+      Rcout << "  Price[5] vs Price[3]: " << QuerySeries_prices[i+5] << " vs " << QuerySeries_prices[i+3] 
+            << " (P[5] < P[3]: " << (QuerySeries_prices[i+5] < QuerySeries_prices[i+3]) << ")" << std::endl;
+      
+      // NEW: Check for equal values that might affect pattern detection
+      std::vector<std::pair<int, int>> equalPairs;
+      for (int a = 0; a < 6; a++) {
+        for (int b = a + 1; b < 6; b++) {
+          if (QuerySeries_prices[i+a] == QuerySeries_prices[i+b]) {
+            equalPairs.push_back({a, b});
+          }
+        }
+      }
+      if (!equalPairs.empty()) {
+        Rcout << "  *** EQUAL PRICE VALUES DETECTED ***" << std::endl;
+        for (auto &pair : equalPairs) {
+          Rcout << "    Price[" << pair.first << "] == Price[" << pair.second << "] = " 
+                << QuerySeries_prices[i+pair.first] << std::endl;
+        }
+      }
+      
+      Rcout << "Pattern structure: [Pre-point, L.Shoulder, L.Trough, Head, R.Trough, R.Shoulder]" << std::endl;
+    }
+    
     //--------------------------------------------------
     // SHS PATTERN DETECTION
     //--------------------------------------------------
@@ -124,11 +200,58 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
                                         QuerySeries_times[i])
     );
     
+    if (debug && candidateSHS && i < 3) {
+      Rcout << "\n*** SHS PATTERN DETECTED at position " << i << " ***" << std::endl;
+      Rcout << "Shape validation:" << std::endl;
+      Rcout << "  First < Left Shoulder: " << QuerySeries_prices[i] << " < " << QuerySeries_prices[i+1] 
+            << " = " << (QuerySeries_prices[i] < QuerySeries_prices[i+1]) << std::endl;
+      Rcout << "  First < Left Trough: " << QuerySeries_prices[i] << " < " << QuerySeries_prices[i+2] 
+            << " = " << (QuerySeries_prices[i] < QuerySeries_prices[i+2]) << std::endl;
+      Rcout << "  Left Shoulder < Head: " << QuerySeries_prices[i+1] << " < " << QuerySeries_prices[i+3] 
+            << " = " << (QuerySeries_prices[i+1] < QuerySeries_prices[i+3]) << std::endl;
+      Rcout << "  Right Shoulder < Head: " << QuerySeries_prices[i+5] << " < " << QuerySeries_prices[i+3] 
+            << " = " << (QuerySeries_prices[i+5] < QuerySeries_prices[i+3]) << std::endl;
+      
+      double necklineAtRightShoulder = linInterp(QuerySeries_times[i+2], QuerySeries_times[i+4],
+                                               QuerySeries_prices[i+2], QuerySeries_prices[i+4],
+                                               QuerySeries_times[i+5]);
+      double necklineAtLeftShoulder = linInterp(QuerySeries_times[i+2], QuerySeries_times[i+4],
+                                              QuerySeries_prices[i+2], QuerySeries_prices[i+4],
+                                              QuerySeries_times[i+1]);
+      double necklineAtFirst = linInterp(QuerySeries_times[i+2], QuerySeries_times[i+4],
+                                       QuerySeries_prices[i+2], QuerySeries_prices[i+4],
+                                       QuerySeries_times[i]);
+      
+      Rcout << "Neckline validation:" << std::endl;
+      Rcout << "  Neckline connects points [" << i+2 << "," << i+4 << "]: [" 
+            << QuerySeries_times[i+2] << "," << QuerySeries_prices[i+2] << "] to ["
+            << QuerySeries_times[i+4] << "," << QuerySeries_prices[i+4] << "]" << std::endl;
+      Rcout << "  Right Shoulder > Neckline: " << QuerySeries_prices[i+5] << " > " << necklineAtRightShoulder 
+            << " = " << (QuerySeries_prices[i+5] > necklineAtRightShoulder) << std::endl;
+      Rcout << "  Left Shoulder > Neckline: " << QuerySeries_prices[i+1] << " > " << necklineAtLeftShoulder 
+            << " = " << (QuerySeries_prices[i+1] > necklineAtLeftShoulder) << std::endl;
+      Rcout << "  First Point < Neckline: " << QuerySeries_prices[i] << " < " << necklineAtFirst 
+            << " = " << (QuerySeries_prices[i] < necklineAtFirst) << std::endl;
+      
+      // NEW: Show exact price differences for marginal cases
+      Rcout << "Price differences:" << std::endl;
+      Rcout << "  |First - Left Shoulder|: " << abs(QuerySeries_prices[i] - QuerySeries_prices[i+1]) << std::endl;
+      Rcout << "  |First - Left Trough|: " << abs(QuerySeries_prices[i] - QuerySeries_prices[i+2]) << std::endl;
+      Rcout << "  |Left Shoulder - Head|: " << abs(QuerySeries_prices[i+1] - QuerySeries_prices[i+3]) << std::endl;
+      Rcout << "  |Right Shoulder - Head|: " << abs(QuerySeries_prices[i+5] - QuerySeries_prices[i+3]) << std::endl;
+      Rcout << "  |Right Shoulder - Neckline|: " << abs(QuerySeries_prices[i+5] - necklineAtRightShoulder) << std::endl;
+    }
+    
     if(candidateSHS){
       //-----------------------------------
       // Initialize local variables for this pattern candidate
       //-----------------------------------
       bool localValid = false;  // Will become true if neckline is crossed properly
+      
+      if (debug && i < 3) {
+        Rcout << "\n*** SHS BREAKOUT DETECTION starting ***" << std::endl;
+        Rcout << "Search range: j = " << PrePro_indexFilter[i+5] << " to " << (Original_times.size()-1) << std::endl;
+      }
       
       // Pattern position indices
       int localFirstIndexPrePro = i+1;           // +1 for R's 1-based indexing
@@ -180,10 +303,23 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
         int jStart = PrePro_indexFilter[i+5];
         int originalSize = Original_times.size();
         
+        if (debug && i < 3) {
+          Rcout << "Right shoulder price: " << localPrice5 << std::endl;
+        }
+        
         for(int j = jStart; j < originalSize - 1; j++){
+          
+          if (debug && i < 3 && (j - jStart) < 5) {
+            Rcout << "\nBreakout check j=" << j << " (offset " << (j - jStart) << ")" << std::endl;
+            Rcout << "  Current price: " << Original_prices[j] << std::endl;
+          }
           
           // Pattern invalidation check: if price rises above right shoulder
           if(Original_prices[j] > localPrice5 && j != jStart){
+            if (debug && i < 3) {
+              Rcout << "*** PATTERN INVALIDATED *** Price (" << Original_prices[j] 
+                    << ") rose above right shoulder (" << localPrice5 << ")" << std::endl;
+            }
             // No breakout possible, pattern is invalidated
             break;
           }
@@ -195,12 +331,23 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
             Original_times[j]
           );
           
+          if (debug && i < 3 && (j - jStart) < 5) {
+            Rcout << "  Neckline at j: " << necklineY << std::endl;
+            Rcout << "  Below neckline? " << (Original_prices[j] < necklineY) << std::endl;
+          }
+          
           // Check for breakout: price dropping below neckline
           if(Original_prices[j] < necklineY){
             // Confirm breakout: next price also below right shoulder
             if(j+1 < originalSize && Original_prices[j+1] < localPrice5){
               // Valid pattern with confirmed breakout
               localValid = true;
+              
+              if (debug && i < 3) {
+                Rcout << "*** VALID SHS BREAKOUT CONFIRMED ***" << std::endl;
+                Rcout << "  Breakout at j=" << j << ", price=" << Original_prices[j+1] << std::endl;
+                Rcout << "  Next price (" << Original_prices[j+1] << ") < Right shoulder (" << localPrice5 << ")" << std::endl;
+              }
               
               // Store breakout information
               localBreakoutIndex = j + 1;     // +1 for R indexing
@@ -308,6 +455,10 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
         } // end j loop
       } // end if safe to check breakout
       
+      if (debug && i < 3) {
+        Rcout << "SHS pattern at i=" << i << " final result: " << (localValid ? "VALID" : "INVALID") << std::endl;
+      }
+      
       // Store pattern information regardless of validity (for all candidates)
       PatternName.push_back("SHS");
       validPattern.push_back(localValid);
@@ -373,11 +524,58 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
                                         QuerySeries_times[i])
     );
     
+    if (debug && candidateISHS && i < 3) {
+      Rcout << "\n*** iSHS PATTERN DETECTED at position " << i << " ***" << std::endl;
+      Rcout << "Shape validation:" << std::endl;
+      Rcout << "  First > Left Shoulder: " << QuerySeries_prices[i] << " > " << QuerySeries_prices[i+1] 
+            << " = " << (QuerySeries_prices[i] > QuerySeries_prices[i+1]) << std::endl;
+      Rcout << "  First > Left Peak: " << QuerySeries_prices[i] << " > " << QuerySeries_prices[i+2] 
+            << " = " << (QuerySeries_prices[i] > QuerySeries_prices[i+2]) << std::endl;
+      Rcout << "  Left Shoulder > Head: " << QuerySeries_prices[i+1] << " > " << QuerySeries_prices[i+3] 
+            << " = " << (QuerySeries_prices[i+1] > QuerySeries_prices[i+3]) << std::endl;
+      Rcout << "  Right Shoulder > Head: " << QuerySeries_prices[i+5] << " > " << QuerySeries_prices[i+3] 
+            << " = " << (QuerySeries_prices[i+5] > QuerySeries_prices[i+3]) << std::endl;
+      
+      double iSHS_necklineAtRightShoulder = linInterp(QuerySeries_times[i+2], QuerySeries_times[i+4],
+                                                    QuerySeries_prices[i+2], QuerySeries_prices[i+4],
+                                                    QuerySeries_times[i+5]);
+      double iSHS_necklineAtLeftShoulder = linInterp(QuerySeries_times[i+2], QuerySeries_times[i+4],
+                                                   QuerySeries_prices[i+2], QuerySeries_prices[i+4],
+                                                   QuerySeries_times[i+1]);
+      double iSHS_necklineAtFirst = linInterp(QuerySeries_times[i+2], QuerySeries_times[i+4],
+                                            QuerySeries_prices[i+2], QuerySeries_prices[i+4],
+                                            QuerySeries_times[i]);
+      
+      Rcout << "Neckline validation:" << std::endl;
+      Rcout << "  Neckline connects points [" << i+2 << "," << i+4 << "]: [" 
+            << QuerySeries_times[i+2] << "," << QuerySeries_prices[i+2] << "] to ["
+            << QuerySeries_times[i+4] << "," << QuerySeries_prices[i+4] << "]" << std::endl;
+      Rcout << "  Right Shoulder < Neckline: " << QuerySeries_prices[i+5] << " < " << iSHS_necklineAtRightShoulder 
+            << " = " << (QuerySeries_prices[i+5] < iSHS_necklineAtRightShoulder) << std::endl;
+      Rcout << "  Left Shoulder < Neckline: " << QuerySeries_prices[i+1] << " < " << iSHS_necklineAtLeftShoulder 
+            << " = " << (QuerySeries_prices[i+1] < iSHS_necklineAtLeftShoulder) << std::endl;
+      Rcout << "  First Point > Neckline: " << QuerySeries_prices[i] << " > " << iSHS_necklineAtFirst 
+            << " = " << (QuerySeries_prices[i] > iSHS_necklineAtFirst) << std::endl;
+      
+      // NEW: Show exact price differences for marginal cases
+      Rcout << "Price differences:" << std::endl;
+      Rcout << "  |First - Left Shoulder|: " << abs(QuerySeries_prices[i] - QuerySeries_prices[i+1]) << std::endl;
+      Rcout << "  |First - Left Peak|: " << abs(QuerySeries_prices[i] - QuerySeries_prices[i+2]) << std::endl;
+      Rcout << "  |Left Shoulder - Head|: " << abs(QuerySeries_prices[i+1] - QuerySeries_prices[i+3]) << std::endl;
+      Rcout << "  |Right Shoulder - Head|: " << abs(QuerySeries_prices[i+5] - QuerySeries_prices[i+3]) << std::endl;
+      Rcout << "  |Right Shoulder - Neckline|: " << abs(QuerySeries_prices[i+5] - iSHS_necklineAtRightShoulder) << std::endl;
+    }
+    
     if(candidateISHS){
       //-----------------------------------
       // Initialize local variables for this pattern candidate
       //-----------------------------------
       bool localValid = false;  // Will become true if neckline is crossed properly
+      
+      if (debug && i < 3) {
+        Rcout << "\n*** iSHS BREAKOUT DETECTION starting ***" << std::endl;
+        Rcout << "Search range: j = " << PrePro_indexFilter[i+5] << " to " << (Original_times.size()-1) << std::endl;
+      }
       
       // Pattern position indices
       int localFirstIndexPrePro = i+1;           // +1 for R's 1-based indexing
@@ -429,10 +627,23 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
         int jStart = PrePro_indexFilter[i+5];
         int originalSize = Original_times.size();
         
+        if (debug && i < 3) {
+          Rcout << "Right shoulder price: " << localPrice5 << std::endl;
+        }
+        
         for(int j = jStart; j < originalSize - 1; j++){
+          
+          if (debug && i < 3 && (j - jStart) < 5) {
+            Rcout << "\niSHS Breakout check j=" << j << " (offset " << (j - jStart) << ")" << std::endl;
+            Rcout << "  Current price: " << Original_prices[j] << std::endl;
+          }
           
           // Pattern invalidation check: if price falls below right shoulder
           if(Original_prices[j] < localPrice5 && j != jStart){
+            if (debug && i < 3) {
+              Rcout << "*** iSHS PATTERN INVALIDATED *** Price (" << Original_prices[j] 
+                    << ") fell below right shoulder (" << localPrice5 << ")" << std::endl;
+            }
             // No breakout possible, pattern is invalidated
             break;
           }
@@ -444,12 +655,23 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
             Original_times[j]
           );
           
+          if (debug && i < 3 && (j - jStart) < 5) {
+            Rcout << "  Neckline at j: " << necklineY << std::endl;
+            Rcout << "  Above neckline? " << (Original_prices[j] > necklineY) << std::endl;
+          }
+          
           // Check for breakout: price rising above neckline
           if(Original_prices[j] > necklineY){
             // Confirm breakout: next price also above right shoulder
             if(j+1 < originalSize && Original_prices[j+1] > localPrice5){
               // Valid pattern with confirmed breakout
               localValid = true;
+              
+              if (debug && i < 3) {
+                Rcout << "*** VALID iSHS BREAKOUT CONFIRMED ***" << std::endl;
+                Rcout << "  Breakout at j=" << j << ", price=" << Original_prices[j+1] << std::endl;
+                Rcout << "  Next price (" << Original_prices[j+1] << ") > Right shoulder (" << localPrice5 << ")" << std::endl;
+              }
               
               // Store breakout information
               localBreakoutIndex = j + 1;     // +1 for R indexing
@@ -557,6 +779,10 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
         } // end j loop
       } // end if safe to check breakout
       
+      if (debug && i < 3) {
+        Rcout << "iSHS pattern at i=" << i << " final result: " << (localValid ? "VALID" : "INVALID") << std::endl;
+      }
+      
       // Now push back exactly once for this candidate
       PatternName.push_back("iSHS");
       validPattern.push_back(localValid);
@@ -601,6 +827,46 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
     } // end if iSHS candidate
     
   } // end main i loop
+  
+  if (debug) {
+    Rcout << "\n=== FastFindII_chaosRegin FINAL SUMMARY ===" << std::endl;
+    Rcout << "Algorithm: Direct pattern search with comprehensive breakout detection" << std::endl;
+    Rcout << "Total patterns detected: " << PatternName.size() << std::endl;
+    
+    // Count patterns by type and validity
+    int validSHS = 0, invalidSHS = 0, validISHS = 0, invalidISHS = 0;
+    for (size_t p = 0; p < PatternName.size(); p++) {
+      if (PatternName[p] == "SHS") {
+        if (validPattern[p]) validSHS++; else invalidSHS++;
+      } else if (PatternName[p] == "iSHS") {
+        if (validPattern[p]) validISHS++; else invalidISHS++;
+      }
+    }
+    
+    Rcout << "Pattern breakdown:" << std::endl;
+    Rcout << "  Total patterns found: " << PatternName.size() << std::endl;
+    Rcout << "  Valid patterns: " << (validSHS + validISHS) << std::endl;
+    Rcout << "  Invalid patterns: " << (invalidSHS + invalidISHS) << std::endl;
+    Rcout << "  SHS patterns: " << (validSHS + invalidSHS) << " (Valid: " << validSHS << ", Invalid: " << invalidSHS << ")" << std::endl;
+    Rcout << "  iSHS patterns: " << (validISHS + invalidISHS) << " (Valid: " << validISHS << ", Invalid: " << invalidISHS << ")" << std::endl;
+    if (PatternName.size() > 0) {
+      Rcout << "  Overall valid rate: " << ((validSHS + validISHS) * 100.0 / PatternName.size()) << "%" << std::endl;
+    }
+    
+    if (PatternName.size() > 0) {
+      Rcout << "\nFirst few patterns:" << std::endl;
+      for (size_t p = 0; p < std::min(5, (int)PatternName.size()); p++) {
+        Rcout << "  " << (p+1) << ". " << PatternName[p] << " at position " << firstIndexPrePro[p] 
+              << " (" << (validPattern[p] ? "VALID" : "INVALID") << ")";
+        if (validPattern[p] && breakoutIndex[p] != NA_INTEGER) {
+          Rcout << " Breakout: " << breakoutIndex[p];
+        }
+        Rcout << std::endl;
+      }
+    }
+    
+    Rcout << "====================================================" << std::endl;
+  }
   
   //--------------------------------------------
   // Construct final DataFrame and List outputs

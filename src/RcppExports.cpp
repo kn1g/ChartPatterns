@@ -49,15 +49,16 @@ BEGIN_RCPP
 END_RCPP
 }
 // FastFindII_chaosRegin
-List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter, NumericVector Original_times, NumericVector Original_prices);
-RcppExport SEXP _ChartPatterns_FastFindII_chaosRegin(SEXP PrePro_indexFilterSEXP, SEXP Original_timesSEXP, SEXP Original_pricesSEXP) {
+List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter, NumericVector Original_times, NumericVector Original_prices, bool debug);
+RcppExport SEXP _ChartPatterns_FastFindII_chaosRegin(SEXP PrePro_indexFilterSEXP, SEXP Original_timesSEXP, SEXP Original_pricesSEXP, SEXP debugSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< IntegerVector >::type PrePro_indexFilter(PrePro_indexFilterSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type Original_times(Original_timesSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type Original_prices(Original_pricesSEXP);
-    rcpp_result_gen = Rcpp::wrap(FastFindII_chaosRegin(PrePro_indexFilter, Original_times, Original_prices));
+    Rcpp::traits::input_parameter< bool >::type debug(debugSEXP);
+    rcpp_result_gen = Rcpp::wrap(FastFindII_chaosRegin(PrePro_indexFilter, Original_times, Original_prices, debug));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -218,14 +219,15 @@ BEGIN_RCPP
 END_RCPP
 }
 // helpPatternRex
-List helpPatternRex(const List& dataList, Function patternRecognitionFunction);
-RcppExport SEXP _ChartPatterns_helpPatternRex(SEXP dataListSEXP, SEXP patternRecognitionFunctionSEXP) {
+List helpPatternRex(const List& dataList, Function patternRecognitionFunction, bool debug);
+RcppExport SEXP _ChartPatterns_helpPatternRex(SEXP dataListSEXP, SEXP patternRecognitionFunctionSEXP, SEXP debugSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
     Rcpp::traits::input_parameter< Function >::type patternRecognitionFunction(patternRecognitionFunctionSEXP);
-    rcpp_result_gen = Rcpp::wrap(helpPatternRex(dataList, patternRecognitionFunction));
+    Rcpp::traits::input_parameter< bool >::type debug(debugSEXP);
+    rcpp_result_gen = Rcpp::wrap(helpPatternRex(dataList, patternRecognitionFunction, debug));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -330,7 +332,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ChartPatterns_debug_incrementalOnePass", (DL_FUNC) &_ChartPatterns_debug_incrementalOnePass, 1},
     {"_ChartPatterns_fastFind", (DL_FUNC) &_ChartPatterns_fastFind, 3},
     {"_ChartPatterns_FastFindII", (DL_FUNC) &_ChartPatterns_FastFindII, 3},
-    {"_ChartPatterns_FastFindII_chaosRegin", (DL_FUNC) &_ChartPatterns_FastFindII_chaosRegin, 3},
+    {"_ChartPatterns_FastFindII_chaosRegin", (DL_FUNC) &_ChartPatterns_FastFindII_chaosRegin, 4},
     {"_ChartPatterns_fastFind_chaosRegin", (DL_FUNC) &_ChartPatterns_fastFind_chaosRegin, 3},
     {"_ChartPatterns_FindTurningPoints", (DL_FUNC) &_ChartPatterns_FindTurningPoints, 1},
     {"_ChartPatterns_incrementalSingleApproachIII", (DL_FUNC) &_ChartPatterns_incrementalSingleApproachIII, 1},
@@ -344,7 +346,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ChartPatterns_findPIPSelective", (DL_FUNC) &_ChartPatterns_findPIPSelective, 2},
     {"_ChartPatterns_findPatterns", (DL_FUNC) &_ChartPatterns_findPatterns, 3},
     {"_ChartPatterns_getSlope", (DL_FUNC) &_ChartPatterns_getSlope, 4},
-    {"_ChartPatterns_helpPatternRex", (DL_FUNC) &_ChartPatterns_helpPatternRex, 2},
+    {"_ChartPatterns_helpPatternRex", (DL_FUNC) &_ChartPatterns_helpPatternRex, 3},
     {"_ChartPatterns_incrementalOnePass", (DL_FUNC) &_ChartPatterns_incrementalOnePass, 1},
     {"_ChartPatterns_incrementalOnePass_bkp", (DL_FUNC) &_ChartPatterns_incrementalOnePass_bkp, 1},
     {"_ChartPatterns_fastCompletePatternScan", (DL_FUNC) &_ChartPatterns_fastCompletePatternScan, 1},

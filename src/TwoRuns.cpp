@@ -78,7 +78,10 @@ List twoRuns(const List& dataList, bool debug = false) {
   // Safety check: need at least 6 PIPs for any pattern detection
   if (UNLIKELY(M < 6)) {
     if (debug) {
+      Rcout << "\n=== STARTING twoRuns PATTERN DETECTION ===" << std::endl;
+      Rcout << "Algorithm: Incremental pattern detection with efficient breakout sweep" << std::endl;
       Rcout << "Warning: Not enough PIPs for pattern detection (need at least 6, got " << M << ")" << std::endl;
+      Rcout << "====================================================" << std::endl;
     }
     return List::create(
       _["patternInfo.PatternName"]          = std::vector<std::string>(),
@@ -88,6 +91,32 @@ List twoRuns(const List& dataList, bool debug = false) {
       _["patternInfo.breakoutIndexinOrig"]  = std::vector<int>(),
       _["PIPlvl"]                           = std::vector<int>()
     );
+  }
+  
+  if (debug) {
+    Rcout << "\n=== STARTING twoRuns PATTERN DETECTION ===" << std::endl;
+    Rcout << "Algorithm: Incremental pattern detection with efficient breakout sweep" << std::endl;
+    Rcout << "Total PIPs available (M): " << M << std::endl;
+    Rcout << "Original series length (N): " << N << std::endl;
+    Rcout << "Processing range: z = 2 to " << (M-1) << " (incremental)" << std::endl;
+    
+    Rcout << "\nPIP Management Strategy:" << std::endl;
+    Rcout << "  1. PIPs provided in discovery order (1-based R indices)" << std::endl;
+    Rcout << "  2. Convert to 0-based for C++ processing" << std::endl;
+    Rcout << "  3. Maintain activePIPs buffer sorted by time" << std::endl;
+    Rcout << "  4. Incremental insertion with zigzag validation" << std::endl;
+    Rcout << "  5. Pattern detection in sliding windows within activePIPs" << std::endl;
+    
+    Rcout << "\nPIP discovery order (0-based, first 10): ";
+    for (int k = 0; k < std::min(10, M); k++) {
+      Rcout << "[" << rawP[k] << "," << timesPtr[rawP[k]] << "," << pricesPtr[rawP[k]] << "] ";
+    }
+    Rcout << std::endl;
+    
+    Rcout << "\nInitial activePIPs buffer: [" << rawP[0] << ", " << rawP[1] << "]" << std::endl;
+    Rcout << "Initial activePIPs times: [" << timesPtr[rawP[0]] << ", " << timesPtr[rawP[1]] << "]" << std::endl;
+    Rcout << "Initial activePIPs prices: [" << pricesPtr[rawP[0]] << ", " << pricesPtr[rawP[1]] << "]" << std::endl;
+    Rcout << "====================================================" << std::endl;
   }
   
   // We know and MUST start with the two first PIP already in the active buffer
@@ -167,15 +196,46 @@ List twoRuns(const List& dataList, bool debug = false) {
       if (debug) {
         Rcout << "ZIGZAG VALIDATION FAILED at z=" << z << " (PIP index " << newPipIndex << ")" << std::endl;
         Rcout << "  Position in active buffer: " << newPipPosition << "/" << activeSize << std::endl;
-        Rcout << "  Price: " << newPrice << std::endl;
+        Rcout << "  New PIP price: " << newPrice << std::endl;
         if (newPipPosition > 0 && newPipPosition < activeSize - 1) {
           double prevPrice = pricesPtr[activePipPtr[newPipPosition - 1]];
           double nextPrice = pricesPtr[activePipPtr[newPipPosition + 1]];
           Rcout << "  Previous price: " << prevPrice << ", Next price: " << nextPrice << std::endl;
+          Rcout << "  Validation check: (" << newPrice << " > " << prevPrice << " && " << newPrice << " > " << nextPrice << ") = " 
+                << (newPrice > prevPrice && newPrice > nextPrice) << std::endl;
+          Rcout << "  Validation check: (" << newPrice << " < " << prevPrice << " && " << newPrice << " < " << nextPrice << ") = " 
+                << (newPrice < prevPrice && newPrice < nextPrice) << std::endl;
+          
+          // NEW: Detailed equal value analysis
+          if (newPrice == prevPrice || newPrice == nextPrice) {
+            Rcout << "  *** EQUAL VALUE DETECTED ***" << std::endl;
+            Rcout << "  newPrice == prevPrice: " << (newPrice == prevPrice) << std::endl;
+            Rcout << "  newPrice == nextPrice: " << (newPrice == nextPrice) << std::endl;
+            Rcout << "  This is why zigzag validation failed!" << std::endl;
+          }
+        } else if (newPipPosition == 0) {
+          double nextPrice = pricesPtr[activePipPtr[1]];
+          Rcout << "  At start position, next price: " << nextPrice << std::endl;
+          Rcout << "  Validation check: " << newPrice << " != " << nextPrice << " = " << (newPrice != nextPrice) << std::endl;
+          if (newPrice == nextPrice) {
+            Rcout << "  *** EQUAL VALUE AT START POSITION ***" << std::endl;
+          }
+        } else {
+          double prevPrice = pricesPtr[activePipPtr[newPipPosition - 1]];
+          Rcout << "  At end position, previous price: " << prevPrice << std::endl;
+          Rcout << "  Validation check: " << newPrice << " != " << prevPrice << " = " << (newPrice != prevPrice) << std::endl;
+          if (newPrice == prevPrice) {
+            Rcout << "  *** EQUAL VALUE AT END POSITION ***" << std::endl;
+          }
         }
         Rcout << "  Active PIPs: ";
         for (int k = 0; k < activeSize; k++) {
           Rcout << activePipPtr[k] << " ";
+        }
+        Rcout << std::endl;
+        Rcout << "  Active PIP prices: ";
+        for (int k = 0; k < activeSize; k++) {
+          Rcout << pricesPtr[activePipPtr[k]] << " ";
         }
         Rcout << std::endl;
       }
@@ -183,11 +243,42 @@ List twoRuns(const List& dataList, bool debug = false) {
     }
     
     if (debug) {
-      Rcout << "ZIGZAG VALIDATION PASSED at z=" << z << " (PIP index " << newPipIndex << ")" << std::endl;
-      Rcout << "  Position in active buffer: " << newPipPosition << "/" << activeSize << std::endl;
-      Rcout << "  Active PIPs now: ";
+      Rcout << "*** ZIGZAG VALIDATION PASSED at z=" << z << " ***" << std::endl;
+      Rcout << "  New PIP index: " << newPipIndex << " (position " << newPipPosition << "/" << activeSize << ")" << std::endl;
+      Rcout << "  Discovery order: PIP #" << (z+1) << " of " << M << std::endl;
+      Rcout << "  New PIP time: " << timesPtr[newPipIndex] << ", price: " << pricesPtr[newPipIndex] << std::endl;
+      
+      // NEW: Show detailed validation success
+      if (newPipPosition > 0 && newPipPosition < activeSize - 1) {
+        double prevPrice = pricesPtr[activePipPtr[newPipPosition - 1]];
+        double nextPrice = pricesPtr[activePipPtr[newPipPosition + 1]];
+        Rcout << "  Validation success: Price " << newPrice << " vs neighbors [" << prevPrice << ", " << nextPrice << "]" << std::endl;
+        if (newPrice > prevPrice && newPrice > nextPrice) {
+          Rcout << "  Local maximum: " << newPrice << " > both neighbors" << std::endl;
+        } else if (newPrice < prevPrice && newPrice < nextPrice) {
+          Rcout << "  Local minimum: " << newPrice << " < both neighbors" << std::endl;
+        }
+      } else if (newPipPosition == 0) {
+        double nextPrice = pricesPtr[activePipPtr[1]];
+        Rcout << "  Edge validation: " << newPrice << " != " << nextPrice << " (different from next)" << std::endl;
+      } else {
+        double prevPrice = pricesPtr[activePipPtr[newPipPosition - 1]];
+        Rcout << "  Edge validation: " << newPrice << " != " << prevPrice << " (different from previous)" << std::endl;
+      }
+      
+      Rcout << "  Active PIPs now (" << activeSize << " total): ";
       for (int k = 0; k < activeSize; k++) {
         Rcout << activePipPtr[k] << " ";
+      }
+      Rcout << std::endl;
+      Rcout << "  Active PIPs times: ";
+      for (int k = 0; k < activeSize; k++) {
+        Rcout << timesPtr[activePipPtr[k]] << " ";
+      }
+      Rcout << std::endl;
+      Rcout << "  Active PIPs prices: ";
+      for (int k = 0; k < activeSize; k++) {
+        Rcout << pricesPtr[activePipPtr[k]] << " ";
       }
       Rcout << std::endl;
     }
@@ -351,11 +442,25 @@ List twoRuns(const List& dataList, bool debug = false) {
       if (debug) {
         Rcout << "\n=== PATTERN DETECTED ===" << std::endl;
         Rcout << "Pattern Type: " << (ish ? "iSHS" : "SHS") << std::endl;
-        Rcout << "Discovery Level: " << C.discoveryLevel << std::endl;
+        Rcout << "Discovery Level: " << C.discoveryLevel << " (activePIPs size when detected)" << std::endl;
+        Rcout << "Discovery Context: Triggered by PIP #" << (z+1) << " (index " << newPipIndex << ")" << std::endl;
         Rcout << "First PIP Index in time-sorted activePIPs buffer: " << C.firstPipIndex << std::endl;
         
+        Rcout << "\nActivePIPs buffer state at detection:" << std::endl;
+        Rcout << "  Size: " << activeSize << std::endl;
+        Rcout << "  Indices: ";
+        for (int k = 0; k < activeSize; k++) {
+          Rcout << activePIPs[k] << " ";
+        }
+        Rcout << std::endl;
+        Rcout << "  Times: ";
+        for (int k = 0; k < activeSize; k++) {
+          Rcout << timesPtr[activePIPs[k]] << " ";
+        }
+        Rcout << std::endl;
+        
         // Verify pattern reconstruction for debugging
-        Rcout << "Pattern reconstruction check:" << std::endl;
+        Rcout << "\nPattern reconstruction check:" << std::endl;
         for (int k = 0; k < 6; k++) {
           int expected_pip_index = C.firstPipIndex - 1 + k; // Convert to 0-based and add offset
           if (expected_pip_index < activeSize) {
@@ -656,12 +761,43 @@ List twoRuns(const List& dataList, bool debug = false) {
   //——————————————————————————————————————————————————————————————————————————————
   
   if (debug) {
-    Rcout << "\n=== FINAL SUMMARY ===" << std::endl;
+    Rcout << "\n=== twoRuns FINAL SUMMARY ===" << std::endl;
+    Rcout << "Algorithm: Incremental pattern detection with efficient breakout sweep" << std::endl;
     Rcout << "Total patterns detected: " << buf.size() << std::endl;
-    Rcout << "Patterns with confirmed breakouts: " << std::count(out_valid.begin(), out_valid.end(), true) << std::endl;
-    Rcout << "Patterns without breakouts: " << std::count(out_valid.begin(), out_valid.end(), false) << std::endl;
-    Rcout << "SHS patterns: " << std::count(out_name.begin(), out_name.end(), std::string("SHS")) << std::endl;
-    Rcout << "iSHS patterns: " << std::count(out_name.begin(), out_name.end(), std::string("iSHS")) << std::endl;
+    
+    // Count patterns by type and validity
+    int validSHS = 0, invalidSHS = 0, validISHS = 0, invalidISHS = 0;
+    for (size_t p = 0; p < out_name.size(); p++) {
+      if (out_name[p] == "SHS") {
+        if (out_valid[p]) validSHS++; else invalidSHS++;
+      } else if (out_name[p] == "iSHS") {
+        if (out_valid[p]) validISHS++; else invalidISHS++;
+      }
+    }
+    
+    Rcout << "Pattern breakdown:" << std::endl;
+    Rcout << "  Total patterns found: " << out_name.size() << std::endl;
+    Rcout << "  Valid patterns: " << std::count(out_valid.begin(), out_valid.end(), true) << std::endl;
+    Rcout << "  Invalid patterns: " << std::count(out_valid.begin(), out_valid.end(), false) << std::endl;
+    Rcout << "  SHS patterns: " << std::count(out_name.begin(), out_name.end(), std::string("SHS")) << " (Valid: " << validSHS << ", Invalid: " << invalidSHS << ")" << std::endl;
+    Rcout << "  iSHS patterns: " << std::count(out_name.begin(), out_name.end(), std::string("iSHS")) << " (Valid: " << validISHS << ", Invalid: " << invalidISHS << ")" << std::endl;
+    if (out_name.size() > 0) {
+      Rcout << "  Overall valid rate: " << (std::count(out_valid.begin(), out_valid.end(), true) * 100.0 / out_name.size()) << "%" << std::endl;
+    }
+    
+    if (out_name.size() > 0) {
+      Rcout << "\nFirst few patterns:" << std::endl;
+      for (size_t p = 0; p < std::min(5, (int)out_name.size()); p++) {
+        Rcout << "  " << (p+1) << ". " << out_name[p] << " at position " << out_firstPrePro[p] 
+              << " (" << (out_valid[p] ? "VALID" : "INVALID") << ")";
+        if (out_valid[p] && out_break[p] != NA_INTEGER) {
+          Rcout << " Breakout: " << out_break[p];
+        }
+        Rcout << std::endl;
+      }
+    }
+    
+    Rcout << "====================================================" << std::endl;
   }
   
   //——————————————————————————————————————————————————————————————————————————————
