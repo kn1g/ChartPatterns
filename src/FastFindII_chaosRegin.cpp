@@ -87,6 +87,18 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
   std::vector<double> priceStamp5;           // Right shoulder price
   std::vector<double> priceStampBreakOut;    // Breakout price
   
+  // Pattern point indices (1-based for R)
+  std::vector<int>    indexStamp0;           // First point index in original data
+  std::vector<int>    indexStamp1;           // Left shoulder index in original data
+  std::vector<int>    indexStamp2;           // Left trough/peak index in original data
+  std::vector<int>    indexStamp3;           // Head index in original data
+  std::vector<int>    indexStamp4;           // Right trough/peak index in original data
+  std::vector<int>    indexStamp5;           // Right shoulder index in original data
+  
+  // Neckline information (for plotting and analysis)
+  std::vector<double> necklineSlope;         // Slope of neckline
+  std::vector<double> necklineIntercept;     // Y-intercept of neckline
+  
   // Trend information
   std::vector<double> TrendBeginnPreis;      // Price at trend beginning
   std::vector<int>    TrendBeginnZeit;       // Time at trend beginning
@@ -118,11 +130,7 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
   int n = QuerySeries_prices.size();
   if(n < 7) {
     // Not enough points for pattern detection, return empty results
-    return List::create(
-      _["patternInfo"]     = DataFrame::create(),
-      _["Features2"]       = DataFrame::create(),
-      _["Features21to40"]  = DataFrame::create()
-    );
+    return Rcpp::List();
   }
   
   // Main loop
@@ -295,6 +303,15 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
       double relRendite1  = NA_REAL;
       double relRendite2  = NA_REAL;
       double relRendite4  = NA_REAL;
+      
+      // Calculate neckline parameters (slope and intercept)
+      double localSlope = NA_REAL;
+      double localIntercept = NA_REAL;
+      if (std::fabs(QuerySeries_times[i+4] - QuerySeries_times[i+2]) > 1e-15) {
+        localSlope = (QuerySeries_prices[i+4] - QuerySeries_prices[i+2]) / 
+                     (QuerySeries_times[i+4] - QuerySeries_times[i+2]);
+        localIntercept = QuerySeries_prices[i+2] - localSlope * QuerySeries_times[i+2];
+      }
       
       //-----------------------------------------
       // Search for pattern breakout (neckline crossing)
@@ -483,6 +500,18 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
       priceStamp5.push_back(localPrice5);
       priceStampBreakOut.push_back(localPriceBO);
       
+      // Pattern point indices (1-based for R)
+      indexStamp0.push_back(PrePro_indexFilter[i] + 1);
+      indexStamp1.push_back(PrePro_indexFilter[i+1] + 1);
+      indexStamp2.push_back(PrePro_indexFilter[i+2] + 1);
+      indexStamp3.push_back(PrePro_indexFilter[i+3] + 1);
+      indexStamp4.push_back(PrePro_indexFilter[i+4] + 1);
+      indexStamp5.push_back(PrePro_indexFilter[i+5] + 1);
+      
+      // Store neckline parameters
+      necklineSlope.push_back(localSlope);
+      necklineIntercept.push_back(localIntercept);
+      
       TrendBeginnPreis.push_back(localBeginnPreis);
       TrendBeginnZeit.push_back(localBeginnZeit);
       TrendEndePreis.push_back(localEndePreis);
@@ -619,6 +648,15 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
       double relRendite1  = NA_REAL;
       double relRendite2  = NA_REAL;
       double relRendite4  = NA_REAL;
+      
+      // Calculate neckline parameters (slope and intercept)
+      double localSlope = NA_REAL;
+      double localIntercept = NA_REAL;
+      if (std::fabs(QuerySeries_times[i+4] - QuerySeries_times[i+2]) > 1e-15) {
+        localSlope = (QuerySeries_prices[i+4] - QuerySeries_prices[i+2]) / 
+                     (QuerySeries_times[i+4] - QuerySeries_times[i+2]);
+        localIntercept = QuerySeries_prices[i+2] - localSlope * QuerySeries_times[i+2];
+      }
       
       //-----------------------------------------
       // Search for pattern breakout (neckline crossing)
@@ -807,6 +845,18 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
       priceStamp5.push_back(localPrice5);
       priceStampBreakOut.push_back(localPriceBO);
       
+      // Pattern point indices (1-based for R)
+      indexStamp0.push_back(PrePro_indexFilter[i] + 1);
+      indexStamp1.push_back(PrePro_indexFilter[i+1] + 1);
+      indexStamp2.push_back(PrePro_indexFilter[i+2] + 1);
+      indexStamp3.push_back(PrePro_indexFilter[i+3] + 1);
+      indexStamp4.push_back(PrePro_indexFilter[i+4] + 1);
+      indexStamp5.push_back(PrePro_indexFilter[i+5] + 1);
+      
+      // Store neckline parameters
+      necklineSlope.push_back(localSlope);
+      necklineIntercept.push_back(localIntercept);
+      
       TrendBeginnPreis.push_back(localBeginnPreis);
       TrendBeginnZeit.push_back(localBeginnZeit);
       TrendEndePreis.push_back(localEndePreis);
@@ -882,7 +932,10 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
     Named("TrendBeginnPreis")     = TrendBeginnPreis,   // Price at trend beginning
     Named("TrendBeginnZeit")      = TrendBeginnZeit,    // Time at trend beginning
     Named("TrendEndePreis")       = TrendEndePreis,     // Price at trend end
-    Named("TrendEndeZeit")        = TrendEndeZeit       // Time at trend end
+    Named("TrendEndeZeit")        = TrendEndeZeit,      // Time at trend end
+    // Neckline information (for plotting and analysis)
+    Named("necklineSlope")        = necklineSlope,      // Slope of neckline
+    Named("necklineIntercept")    = necklineIntercept   // Y-intercept of neckline
   );
   
   // Pattern point timestamps and prices for visualization
@@ -900,7 +953,15 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
     Named("priceStamp3")        = priceStamp3,          // Head price
     Named("priceStamp4")        = priceStamp4,          // Right trough/peak price
     Named("priceStamp5")        = priceStamp5,          // Right shoulder price
-    Named("priceStampBreakOut") = priceStampBreakOut    // Breakout price
+    Named("priceStampBreakOut") = priceStampBreakOut,   // Breakout price
+    
+    // Pattern point indices (1-based for R)
+    Named("index0")             = indexStamp0,          // First point index in original data
+    Named("index1")             = indexStamp1,          // Left shoulder index in original data
+    Named("index2")             = indexStamp2,          // Left trough/peak index in original data
+    Named("index3")             = indexStamp3,          // Head index in original data
+    Named("index4")             = indexStamp4,          // Right trough/peak index in original data
+    Named("index5")             = indexStamp5           // Right shoulder index in original data
   );
   
   // Return metrics for pattern performance analysis
@@ -919,9 +980,10 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
   );
   
   // Return all DataFrames as a named List
-  return Rcpp::List::create(
-    Named("patternInfo")    = patternInfo,     // Basic pattern information
-    Named("Features2")      = Features2,       // Pattern point details
-    Named("Features21to40") = Features21to41   // Return metrics
-  );
+  Rcpp::List out;
+  out["patternInfo"]    = patternInfo;
+  out["Features2"]      = Features2;
+  out["Features21to40"] = Features21to41;
+  return out;
+
 }

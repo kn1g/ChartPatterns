@@ -109,14 +109,13 @@ BEGIN_RCPP
 END_RCPP
 }
 // twoRuns
-List twoRuns(const List& dataList, bool debug);
-RcppExport SEXP _ChartPatterns_twoRuns(SEXP dataListSEXP, SEXP debugSEXP) {
+DataFrame twoRuns(const List& dataList);
+RcppExport SEXP _ChartPatterns_twoRuns(SEXP dataListSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
-    Rcpp::traits::input_parameter< bool >::type debug(debugSEXP);
-    rcpp_result_gen = Rcpp::wrap(twoRuns(dataList, debug));
+    rcpp_result_gen = Rcpp::wrap(twoRuns(dataList));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -337,7 +336,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ChartPatterns_FindTurningPoints", (DL_FUNC) &_ChartPatterns_FindTurningPoints, 1},
     {"_ChartPatterns_incrementalSingleApproachIII", (DL_FUNC) &_ChartPatterns_incrementalSingleApproachIII, 1},
     {"_ChartPatterns_incrementalSingleApproachII", (DL_FUNC) &_ChartPatterns_incrementalSingleApproachII, 1},
-    {"_ChartPatterns_twoRuns", (DL_FUNC) &_ChartPatterns_twoRuns, 2},
+    {"_ChartPatterns_twoRuns", (DL_FUNC) &_ChartPatterns_twoRuns, 1},
     {"_ChartPatterns_UltraFastFind", (DL_FUNC) &_ChartPatterns_UltraFastFind, 3},
     {"_ChartPatterns_anotherShittyVersion", (DL_FUNC) &_ChartPatterns_anotherShittyVersion, 1},
     {"_ChartPatterns_fastDetectSHSiSHS", (DL_FUNC) &_ChartPatterns_fastDetectSHSiSHS, 3},

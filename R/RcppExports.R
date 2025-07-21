@@ -94,8 +94,8 @@ incrementalSingleApproachII <- function(dataList) {
     .Call(`_ChartPatterns_incrementalSingleApproachII`, dataList)
 }
 
-twoRuns <- function(dataList, debug = FALSE) {
-    .Call(`_ChartPatterns_twoRuns`, dataList, debug)
+twoRuns <- function(dataList) {
+    .Call(`_ChartPatterns_twoRuns`, dataList)
 }
 
 #' @name UltraFastFind
@@ -180,14 +180,12 @@ getSlope <- function(x1, x2, y1, y2) {
 }
 
 #' @name helpPatternRex
-#' @title helpPatternRex with Error Handling
-#' @description Applies a pivot-based pattern recognition function, skipping calls where the function
-#'              signals an input-validation error (e.g. too few pivots).
+#' @title helpPatternRex
+#' @description Looks for inverse Should-Head-Shoulder Pattern
 #' @param dataList A list with components TSData (DATE, PRICE) and PIPData (pivot indices)
-#' @param patternRecognitionFunction An Rcpp::Function that takes (indices, date, price) and returns
-#'        either a DataFrame of results or a List("error"=string) on invalid input.
-#' @param debug Boolean flag to enable detailed debugging output
-#' @return A list of DataFrames (one per pattern found), each with a PIPlvl column.
+#' @param patternRecognitionFunction An Rcpp::Function that takes (indices, date, price)
+#' @param debug Boolean flag to enable debugging output
+#' @return A list of results from pattern recognition function
 #' @export
 helpPatternRex <- function(dataList, patternRecognitionFunction, debug = FALSE) {
     .Call(`_ChartPatterns_helpPatternRex`, dataList, patternRecognitionFunction, debug)
