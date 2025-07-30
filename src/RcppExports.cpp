@@ -143,6 +143,65 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// checkPatternRecognitionAgreement
+DataFrame checkPatternRecognitionAgreement(const List& dataList);
+RcppExport SEXP _ChartPatterns_checkPatternRecognitionAgreement(SEXP dataListSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
+    rcpp_result_gen = Rcpp::wrap(checkPatternRecognitionAgreement(dataList));
+    return rcpp_result_gen;
+END_RCPP
+}
+// checkPipSubset
+DataFrame checkPipSubset(const List& dataList);
+RcppExport SEXP _ChartPatterns_checkPipSubset(SEXP dataListSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
+    rcpp_result_gen = Rcpp::wrap(checkPipSubset(dataList));
+    return rcpp_result_gen;
+END_RCPP
+}
+// compareAtPipLevel
+List compareAtPipLevel(const List& dataList, int pipLevel);
+RcppExport SEXP _ChartPatterns_compareAtPipLevel(SEXP dataListSEXP, SEXP pipLevelSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
+    Rcpp::traits::input_parameter< int >::type pipLevel(pipLevelSEXP);
+    rcpp_result_gen = Rcpp::wrap(compareAtPipLevel(dataList, pipLevel));
+    return rcpp_result_gen;
+END_RCPP
+}
+// compareExtremaWindows
+List compareExtremaWindows(NumericVector prices, IntegerVector PIPs_R, int maxLevel);
+RcppExport SEXP _ChartPatterns_compareExtremaWindows(SEXP pricesSEXP, SEXP PIPs_RSEXP, SEXP maxLevelSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type prices(pricesSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type PIPs_R(PIPs_RSEXP);
+    Rcpp::traits::input_parameter< int >::type maxLevel(maxLevelSEXP);
+    rcpp_result_gen = Rcpp::wrap(compareExtremaWindows(prices, PIPs_R, maxLevel));
+    return rcpp_result_gen;
+END_RCPP
+}
+// debugHelperPatternRex
+void debugHelperPatternRex(const List& dataList, Function patternRecognitionFunction, Function twoRuns);
+RcppExport SEXP _ChartPatterns_debugHelperPatternRex(SEXP dataListSEXP, SEXP patternRecognitionFunctionSEXP, SEXP twoRunsSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
+    Rcpp::traits::input_parameter< Function >::type patternRecognitionFunction(patternRecognitionFunctionSEXP);
+    Rcpp::traits::input_parameter< Function >::type twoRuns(twoRunsSEXP);
+    debugHelperPatternRex(dataList, patternRecognitionFunction, twoRuns);
+    return R_NilValue;
+END_RCPP
+}
 // fastDetectSHSiSHS
 Rcpp::List fastDetectSHSiSHS(IntegerVector PrePro_indexFilter, NumericVector Original_times, NumericVector Original_prices);
 RcppExport SEXP _ChartPatterns_fastDetectSHSiSHS(SEXP PrePro_indexFilterSEXP, SEXP Original_timesSEXP, SEXP Original_pricesSEXP) {
@@ -218,15 +277,14 @@ BEGIN_RCPP
 END_RCPP
 }
 // helpPatternRex
-List helpPatternRex(const List& dataList, Function patternRecognitionFunction, bool debug);
-RcppExport SEXP _ChartPatterns_helpPatternRex(SEXP dataListSEXP, SEXP patternRecognitionFunctionSEXP, SEXP debugSEXP) {
+List helpPatternRex(const List& dataList, Function patternRecognitionFunction);
+RcppExport SEXP _ChartPatterns_helpPatternRex(SEXP dataListSEXP, SEXP patternRecognitionFunctionSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
     Rcpp::traits::input_parameter< Function >::type patternRecognitionFunction(patternRecognitionFunctionSEXP);
-    Rcpp::traits::input_parameter< bool >::type debug(debugSEXP);
-    rcpp_result_gen = Rcpp::wrap(helpPatternRex(dataList, patternRecognitionFunction, debug));
+    rcpp_result_gen = Rcpp::wrap(helpPatternRex(dataList, patternRecognitionFunction));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -339,13 +397,18 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ChartPatterns_twoRuns", (DL_FUNC) &_ChartPatterns_twoRuns, 1},
     {"_ChartPatterns_UltraFastFind", (DL_FUNC) &_ChartPatterns_UltraFastFind, 3},
     {"_ChartPatterns_anotherShittyVersion", (DL_FUNC) &_ChartPatterns_anotherShittyVersion, 1},
+    {"_ChartPatterns_checkPatternRecognitionAgreement", (DL_FUNC) &_ChartPatterns_checkPatternRecognitionAgreement, 1},
+    {"_ChartPatterns_checkPipSubset", (DL_FUNC) &_ChartPatterns_checkPipSubset, 1},
+    {"_ChartPatterns_compareAtPipLevel", (DL_FUNC) &_ChartPatterns_compareAtPipLevel, 2},
+    {"_ChartPatterns_compareExtremaWindows", (DL_FUNC) &_ChartPatterns_compareExtremaWindows, 3},
+    {"_ChartPatterns_debugHelperPatternRex", (DL_FUNC) &_ChartPatterns_debugHelperPatternRex, 3},
     {"_ChartPatterns_fastDetectSHSiSHS", (DL_FUNC) &_ChartPatterns_fastDetectSHSiSHS, 3},
     {"_ChartPatterns_fastPatternRexOptimized_bkp", (DL_FUNC) &_ChartPatterns_fastPatternRexOptimized_bkp, 1},
     {"_ChartPatterns_fastPatternRexOptimized", (DL_FUNC) &_ChartPatterns_fastPatternRexOptimized, 1},
     {"_ChartPatterns_findPIPSelective", (DL_FUNC) &_ChartPatterns_findPIPSelective, 2},
     {"_ChartPatterns_findPatterns", (DL_FUNC) &_ChartPatterns_findPatterns, 3},
     {"_ChartPatterns_getSlope", (DL_FUNC) &_ChartPatterns_getSlope, 4},
-    {"_ChartPatterns_helpPatternRex", (DL_FUNC) &_ChartPatterns_helpPatternRex, 3},
+    {"_ChartPatterns_helpPatternRex", (DL_FUNC) &_ChartPatterns_helpPatternRex, 2},
     {"_ChartPatterns_incrementalOnePass", (DL_FUNC) &_ChartPatterns_incrementalOnePass, 1},
     {"_ChartPatterns_incrementalOnePass_bkp", (DL_FUNC) &_ChartPatterns_incrementalOnePass_bkp, 1},
     {"_ChartPatterns_fastCompletePatternScan", (DL_FUNC) &_ChartPatterns_fastCompletePatternScan, 1},

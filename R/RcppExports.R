@@ -126,6 +126,33 @@ anotherShittyVersion <- function(dataList) {
     .Call(`_ChartPatterns_anotherShittyVersion`, dataList)
 }
 
+checkPatternRecognitionAgreement <- function(dataList) {
+    .Call(`_ChartPatterns_checkPatternRecognitionAgreement`, dataList)
+}
+
+checkPipSubset <- function(dataList) {
+    .Call(`_ChartPatterns_checkPipSubset`, dataList)
+}
+
+compareAtPipLevel <- function(dataList, pipLevel) {
+    .Call(`_ChartPatterns_compareAtPipLevel`, dataList, pipLevel)
+}
+
+compareExtremaWindows <- function(prices, PIPs_R, maxLevel) {
+    .Call(`_ChartPatterns_compareExtremaWindows`, prices, PIPs_R, maxLevel)
+}
+
+#' @name debugHelperPatternRex
+#' @title Debugging variant of helpPatternRex
+#' @description Applies the pattern recognition and compares results with twoRuns for consistency
+#' @param dataList A list with components TSData (DATE, PRICE) and PIPData (pivot indices)
+#' @param patternRecognitionFunction An Rcpp::Function for pattern detection
+#' @param twoRuns The reference implementation for pattern detection, using the full dataList
+#' @export
+debugHelperPatternRex <- function(dataList, patternRecognitionFunction, twoRuns) {
+    invisible(.Call(`_ChartPatterns_debugHelperPatternRex`, dataList, patternRecognitionFunction, twoRuns))
+}
+
 #' @export
 fastDetectSHSiSHS <- function(PrePro_indexFilter, Original_times, Original_prices) {
     .Call(`_ChartPatterns_fastDetectSHSiSHS`, PrePro_indexFilter, Original_times, Original_prices)
@@ -180,15 +207,16 @@ getSlope <- function(x1, x2, y1, y2) {
 }
 
 #' @name helpPatternRex
-#' @title helpPatternRex
-#' @description Looks for inverse Should-Head-Shoulder Pattern
+#' @title helpPatternRex with Error Handling
+#' @description Applies a pivot-based pattern recognition function, skipping calls where the function
+#'              signals an input-validation error (e.g. too few pivots).
 #' @param dataList A list with components TSData (DATE, PRICE) and PIPData (pivot indices)
-#' @param patternRecognitionFunction An Rcpp::Function that takes (indices, date, price)
-#' @param debug Boolean flag to enable debugging output
-#' @return A list of results from pattern recognition function
+#' @param patternRecognitionFunction An Rcpp::Function that takes (indices, date, price) and returns
+#'        either a DataFrame of results or a List("error"=string) on invalid input.
+#' @return A list of DataFrames (one per pattern found), each with a PIPlvl column.
 #' @export
-helpPatternRex <- function(dataList, patternRecognitionFunction, debug = FALSE) {
-    .Call(`_ChartPatterns_helpPatternRex`, dataList, patternRecognitionFunction, debug)
+helpPatternRex <- function(dataList, patternRecognitionFunction) {
+    .Call(`_ChartPatterns_helpPatternRex`, dataList, patternRecognitionFunction)
 }
 
 incrementalOnePass <- function(dataList) {

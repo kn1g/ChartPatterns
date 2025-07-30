@@ -108,76 +108,85 @@ DataFrame twoRuns(const List& dataList) {
     const int* __restrict activePipPtr = &activePIPs[0];
 
     // ——— Flat‑skipping neighbor finder ———
-    auto skipFlat = [&](int pos, int dir) {
+    // ——— Canonical plateau resolver: always returns leftmost index ———
+    auto skipFlatLeftmost = [&](int pos) {
       double v = pricesPtr[ activePipPtr[pos] ];
-      int p = pos + dir;
-      while (LIKELY(p >= 0 && p < activeSize && pricesPtr[ activePipPtr[p] ] == v)) {
-        p += dir;
+      while (pos > 0 && pricesPtr[ activePipPtr[pos - 1] ] == v) {
+        --pos;
       }
-      return p;
+      return pos;
     };
 
-    // ——— Zig‑zag validation around the new PIP ———
-    int lp = skipFlat(newPipPosition, -1);
-    int rp = skipFlat(newPipPosition, +1);
-    double newPrice = pricesPtr[newPipIndex];
-    bool isValidZigzag = false;
-
-    if (lp < 0 || rp >= activeSize) {
-      isValidZigzag = false;
-    } else {
-      double prevP = pricesPtr[ activePipPtr[lp] ];
-      double nextP = pricesPtr[ activePipPtr[rp] ];
-      isValidZigzag = (newPrice > prevP && newPrice > nextP)
-                  || (newPrice < prevP && newPrice < nextP);
-    }
-
-    if (UNLIKELY(!isValidZigzag)) continue;
-
-    // ——— Local‑extremum test for window construction ———
+    // ——— Local‑extremum test ———
     auto isLocalExtremum = [&](int pos) {
-      int left  = skipFlat(pos, -1);
-      int right = skipFlat(pos, +1);
-      if (left < 0 || right >= activeSize) return true;  // edge‑plateau = extremum
+      int left  = pos - 1;
+      int right = pos + 1;
+
+      if (left < 0 || right >= activeSize) return true;
 
       double price  = pricesPtr[ activePipPtr[pos] ];
       double pleft  = pricesPtr[ activePipPtr[left] ];
       double pright = pricesPtr[ activePipPtr[right] ];
+
       return (price > pleft && price > pright)
           || (price < pleft && price < pright);
     };
 
-    // ——— Build ±5‑extrema window ———
-    int windowStart = newPipPosition, windowEnd = newPipPosition;
-    int extremaBefore = 0, extremaAfter = 0;
 
-    for (int pos = newPipPosition - 1; pos >= 0 && extremaBefore < 5; --pos) {
-      if (isLocalExtremum(pos)) { ++extremaBefore; windowStart = pos; }
-    }
-    for (int pos = newPipPosition + 1; pos < activeSize && extremaAfter < 5; ++pos) {
-      if (isLocalExtremum(pos)) { ++extremaAfter; windowEnd = pos; }
-    }
+    // ——— Zig‑zag validation around the new PIP ———
+    int canonicalNewPos = skipFlatLeftmost(newPipPosition);
+    if (canonicalNewPos != newPipPosition) continue;  // skip non-leftmost plateau members
+    if (!isLocalExtremum(canonicalNewPos)) continue;  // skip non-extremum points
 
-    int windowSize = windowEnd - windowStart + 1;
-
-    // Extract only the extrema pivots in that window
+    // ——— Build ±5-extrema window ———
     std::vector<int> windowExtrema;
-    windowExtrema.reserve(windowSize);
-    for (int pos = windowStart; pos <= windowEnd; ++pos) {
-      if (pos == newPipPosition || isLocalExtremum(pos)) {
-        windowExtrema.push_back(pos);
+    windowExtrema.reserve(11);
+
+    // Scan 5 extrema to the left
+    std::vector<int> leftExtrema;
+    leftExtrema.reserve(5);
+    for (int pos = canonicalNewPos - 1; pos >= 0 && (int)leftExtrema.size() < 5; --pos) {
+      int canon = skipFlatLeftmost(pos);
+      if (isLocalExtremum(canon)) {
+        leftExtrema.push_back(canon);
       }
     }
+    std::reverse(leftExtrema.begin(), leftExtrema.end());
+    windowExtrema.insert(windowExtrema.end(), leftExtrema.begin(), leftExtrema.end());
+
+    // Add current extremum (already validated)
+    windowExtrema.push_back(canonicalNewPos);
+
+    // Scan 5 extrema to the right
+    for (int pos = canonicalNewPos + 1; pos < activeSize && (int)windowExtrema.size() < 11; ++pos) {
+      int canon = skipFlatLeftmost(pos);
+      if (isLocalExtremum(canon)) {
+        windowExtrema.push_back(canon);
+      }
+    }
+
+    // Remove duplicates (safety)
+    std::sort(windowExtrema.begin(), windowExtrema.end());
+    windowExtrema.erase(std::unique(windowExtrema.begin(), windowExtrema.end()), windowExtrema.end());
+
+
     int E = windowExtrema.size();
     if (UNLIKELY(E < 6)) continue;
 
+    // ——— Locate new pip inside window ———
     int newExtPos = -1;
-    for (int i = 0; i < E; ++i) {
-      if (windowExtrema[i] == newPipPosition) { newExtPos = i; break; }
+    for (int i = 0; i < windowExtrema.size(); ++i) {
+      if (windowExtrema[i] == canonicalNewPos) {
+        newExtPos = i;
+        break;
+      }
     }
+
+    // ——— Sliding window detection with new pip as center ———
     int minStart = std::max(0, newExtPos - 5);
     int maxStart = std::min(newExtPos, E - 6);
     if (UNLIKELY(maxStart < minStart)) continue;
+
 
     // ——— Pattern detection on each 6‑extrema block ———
     #pragma GCC push_options

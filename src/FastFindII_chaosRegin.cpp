@@ -136,7 +136,7 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
   // Main loop
   for(int i = 0; i <= n - 7; i++){
     
-    if (debug && i < 3) { // Limit debug output to first few iterations to avoid spam
+    if (debug) { // Show all iterations when debugging
       Rcout << "\n--- MAIN LOOP i=" << i << " ---" << std::endl;
       Rcout << "Pattern window: PIPs " << i << " to " << (i+5) << " in QuerySeries" << std::endl;
       Rcout << "Original indices: ";
@@ -208,7 +208,7 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
                                         QuerySeries_times[i])
     );
     
-    if (debug && candidateSHS && i < 3) {
+    if (debug && candidateSHS) {
       Rcout << "\n*** SHS PATTERN DETECTED at position " << i << " ***" << std::endl;
       Rcout << "Shape validation:" << std::endl;
       Rcout << "  First < Left Shoulder: " << QuerySeries_prices[i] << " < " << QuerySeries_prices[i+1] 
@@ -256,7 +256,7 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
       //-----------------------------------
       bool localValid = false;  // Will become true if neckline is crossed properly
       
-      if (debug && i < 3) {
+      if (debug) {
         Rcout << "\n*** SHS BREAKOUT DETECTION starting ***" << std::endl;
         Rcout << "Search range: j = " << PrePro_indexFilter[i+5] << " to " << (Original_times.size()-1) << std::endl;
       }
@@ -333,10 +333,10 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
           
           // Pattern invalidation check: if price rises above right shoulder
           if(Original_prices[j] > localPrice5 && j != jStart){
-            if (debug && i < 3) {
-              Rcout << "*** PATTERN INVALIDATED *** Price (" << Original_prices[j] 
-                    << ") rose above right shoulder (" << localPrice5 << ")" << std::endl;
-            }
+                      if (debug) {
+            Rcout << "*** PATTERN INVALIDATED *** Price (" << Original_prices[j] 
+                  << ") rose above right shoulder (" << localPrice5 << ")" << std::endl;
+          }
             // No breakout possible, pattern is invalidated
             break;
           }
@@ -360,7 +360,7 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
               // Valid pattern with confirmed breakout
               localValid = true;
               
-              if (debug && i < 3) {
+              if (debug) {
                 Rcout << "*** VALID SHS BREAKOUT CONFIRMED ***" << std::endl;
                 Rcout << "  Breakout at j=" << j << ", price=" << Original_prices[j+1] << std::endl;
                 Rcout << "  Next price (" << Original_prices[j+1] << ") < Right shoulder (" << localPrice5 << ")" << std::endl;
@@ -472,7 +472,7 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
         } // end j loop
       } // end if safe to check breakout
       
-      if (debug && i < 3) {
+      if (debug) {
         Rcout << "SHS pattern at i=" << i << " final result: " << (localValid ? "VALID" : "INVALID") << std::endl;
       }
       
@@ -553,7 +553,7 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
                                         QuerySeries_times[i])
     );
     
-    if (debug && candidateISHS && i < 3) {
+    if (debug && candidateISHS) {
       Rcout << "\n*** iSHS PATTERN DETECTED at position " << i << " ***" << std::endl;
       Rcout << "Shape validation:" << std::endl;
       Rcout << "  First > Left Shoulder: " << QuerySeries_prices[i] << " > " << QuerySeries_prices[i+1] 
@@ -601,7 +601,7 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
       //-----------------------------------
       bool localValid = false;  // Will become true if neckline is crossed properly
       
-      if (debug && i < 3) {
+      if (debug) {
         Rcout << "\n*** iSHS BREAKOUT DETECTION starting ***" << std::endl;
         Rcout << "Search range: j = " << PrePro_indexFilter[i+5] << " to " << (Original_times.size()-1) << std::endl;
       }
@@ -678,10 +678,10 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
           
           // Pattern invalidation check: if price falls below right shoulder
           if(Original_prices[j] < localPrice5 && j != jStart){
-            if (debug && i < 3) {
-              Rcout << "*** iSHS PATTERN INVALIDATED *** Price (" << Original_prices[j] 
-                    << ") fell below right shoulder (" << localPrice5 << ")" << std::endl;
-            }
+                      if (debug) {
+            Rcout << "*** iSHS PATTERN INVALIDATED *** Price (" << Original_prices[j] 
+                  << ") fell below right shoulder (" << localPrice5 << ")" << std::endl;
+          }
             // No breakout possible, pattern is invalidated
             break;
           }
@@ -705,7 +705,7 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
               // Valid pattern with confirmed breakout
               localValid = true;
               
-              if (debug && i < 3) {
+              if (debug) {
                 Rcout << "*** VALID iSHS BREAKOUT CONFIRMED ***" << std::endl;
                 Rcout << "  Breakout at j=" << j << ", price=" << Original_prices[j+1] << std::endl;
                 Rcout << "  Next price (" << Original_prices[j+1] << ") > Right shoulder (" << localPrice5 << ")" << std::endl;
@@ -817,7 +817,7 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
         } // end j loop
       } // end if safe to check breakout
       
-      if (debug && i < 3) {
+      if (debug) {
         Rcout << "iSHS pattern at i=" << i << " final result: " << (localValid ? "VALID" : "INVALID") << std::endl;
       }
       
