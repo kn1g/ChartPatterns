@@ -177,6 +177,17 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// compareAllPipLevels
+List compareAllPipLevels(const List& dataList);
+RcppExport SEXP _ChartPatterns_compareAllPipLevels(SEXP dataListSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const List& >::type dataList(dataListSEXP);
+    rcpp_result_gen = Rcpp::wrap(compareAllPipLevels(dataList));
+    return rcpp_result_gen;
+END_RCPP
+}
 // compareExtremaWindows
 List compareExtremaWindows(NumericVector prices, IntegerVector PIPs_R, int maxLevel);
 RcppExport SEXP _ChartPatterns_compareExtremaWindows(SEXP pricesSEXP, SEXP PIPs_RSEXP, SEXP maxLevelSEXP) {
@@ -400,6 +411,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ChartPatterns_checkPatternRecognitionAgreement", (DL_FUNC) &_ChartPatterns_checkPatternRecognitionAgreement, 1},
     {"_ChartPatterns_checkPipSubset", (DL_FUNC) &_ChartPatterns_checkPipSubset, 1},
     {"_ChartPatterns_compareAtPipLevel", (DL_FUNC) &_ChartPatterns_compareAtPipLevel, 2},
+    {"_ChartPatterns_compareAllPipLevels", (DL_FUNC) &_ChartPatterns_compareAllPipLevels, 1},
     {"_ChartPatterns_compareExtremaWindows", (DL_FUNC) &_ChartPatterns_compareExtremaWindows, 3},
     {"_ChartPatterns_debugHelperPatternRex", (DL_FUNC) &_ChartPatterns_debugHelperPatternRex, 3},
     {"_ChartPatterns_fastDetectSHSiSHS", (DL_FUNC) &_ChartPatterns_fastDetectSHSiSHS, 3},

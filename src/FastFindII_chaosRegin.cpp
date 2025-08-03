@@ -134,7 +134,7 @@ List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
   }
   
   // Main loop
-  for(int i = 0; i <= n - 7; i++){
+  for(int i = 0; i <= n - 6; i++){
     
     if (debug) { // Show all iterations when debugging
       Rcout << "\n--- MAIN LOOP i=" << i << " ---" << std::endl;

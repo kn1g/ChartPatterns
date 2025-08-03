@@ -138,6 +138,16 @@ compareAtPipLevel <- function(dataList, pipLevel) {
     .Call(`_ChartPatterns_compareAtPipLevel`, dataList, pipLevel)
 }
 
+#' @name compareAllPipLevels
+#' @title Compare Pattern Recognition Algorithms Across All PIP Levels
+#' @description Iterates through all PIP levels and stops at the first disagreement
+#' @param dataList A list containing times and prices vectors
+#' @return A list containing the first disagreement found
+#' @export
+compareAllPipLevels <- function(dataList) {
+    .Call(`_ChartPatterns_compareAllPipLevels`, dataList)
+}
+
 compareExtremaWindows <- function(prices, PIPs_R, maxLevel) {
     .Call(`_ChartPatterns_compareExtremaWindows`, prices, PIPs_R, maxLevel)
 }

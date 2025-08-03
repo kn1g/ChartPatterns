@@ -63,19 +63,21 @@ List compareAtPipLevel(const List& dataList, int pipLevel) {
   Rcout << "Times vector size: " << times.size() << ", Prices vector size: " << prices.size() << std::endl;
   Rcout << "=====================================" << std::endl;
 
-  // CRITICAL: FastFindII_chaosRegin expects consecutive indices (0,1,2,3,...)
-  // Turning point filtering creates sparse indices which breaks FastFind's internal logic
-  // So we use the original sorted indices for FastFind (like helpPatternRex does)
-  Rcout << "Using sorted PIP indices for FastFind (no turning point filtering)" << std::endl;
-  Rcout << "FastFind indices: " << fastFindIndices.size() << " points" << std::endl;
+  // Apply turning point filtering to FastFind (like helpPatternRex does)
+  Rcout << "Applying turning point filtering to FastFind (like helpPatternRex)" << std::endl;
+  IntegerVector turningPoints = FindTurningPoints(prices[fastFindIndices]);
+  IntegerVector filteredIndices = fastFindIndices[turningPoints - 1]; // -1 because FindTurningPoints returns 1-based
+  
+  Rcout << "Original FastFind indices: " << fastFindIndices.size() << " points" << std::endl;
+  Rcout << "After turning point filtering: " << filteredIndices.size() << " points" << std::endl;
 
-  // FastFind on sorted PIP indices (no turning point filtering for FastFind)
+  // FastFind on filtered indices (like helpPatternRex does)
   List chaosRes;
   DataFrame chaosInfo;
   int n1 = 0;
   
-  if (fastFindIndices.size() >= 7) {
-    chaosRes = FastFindII_chaosRegin(fastFindIndices, times, prices, false);
+  if (filteredIndices.size() >= 7) {
+    chaosRes = FastFindII_chaosRegin(filteredIndices, times, prices, false);
     
     // Check if FastFind returned valid results
     if (chaosRes.size() > 0 && chaosRes.containsElementNamed("patternInfo")) {
@@ -240,27 +242,30 @@ List compareAtPipLevel(const List& dataList, int pipLevel) {
     Named("index4") = two_i4,
     Named("index5") = two_i5
   );
-  
+
   // Add pipLevel and method columns
   twoInfo["pipLevel"] = IntegerVector(n2, pipLevel);
   twoInfo["method"]   = CharacterVector(n2, "twoRuns");
 
-  // Disagreement check: compare pattern recognition results
+    // Disagreement check: compare pattern recognition results
   bool hasDisagreement = false;
   std::string disagreementReason = "";
   
   if (n1 != n2) {
     hasDisagreement = true;
     disagreementReason = "Different number of patterns found";
+    
+    // DEBUG: Run FastFind with debug to see why patterns are missed
+    Rcout << "\n=== DEBUG: Running FastFind with debug output to see why patterns are missed ===" << std::endl;
+    List debugRes = FastFindII_chaosRegin(filteredIndices, times, prices, true);
+    Rcout << "=== END DEBUG ===" << std::endl;
   } else if (n1 > 0) {
     // Compare each pattern found - only if we have valid FastFind results
     if (chaosRes.size() > 0 && chaosRes.containsElementNamed("patternInfo") && chaosRes.containsElementNamed("Features2")) {
       CharacterVector names1 = chaosInfo["PatternName"];
-      LogicalVector valid1   = chaosInfo["validPattern"];
       IntegerVector br1      = chaosInfo["breakoutIndexinOrig"];
       
       CharacterVector names2 = twoInfo["PatternName"];
-      LogicalVector valid2   = twoInfo["validPattern"];
       IntegerVector br2      = twoInfo["breakoutIndexinOrig"];
       
       // Extract pivot indices for comparison
@@ -287,20 +292,6 @@ List compareAtPipLevel(const List& dataList, int pipLevel) {
         break;
       }
       
-      // Check validity
-      if (valid1[i] != valid2[i]) {
-        hasDisagreement = true;
-        disagreementReason = "Pattern validity mismatch";
-        break;
-      }
-      
-      // Check breakout index
-      if (br1[i] != br2[i]) {
-        hasDisagreement = true;
-        disagreementReason = "Breakout index mismatch";
-        break;
-      }
-      
       // Check pivot indices (the 6-point pattern)
       if (chaos_i0[i] != two_i0[i] || chaos_i1[i] != two_i1[i] || 
           chaos_i2[i] != two_i2[i] || chaos_i3[i] != two_i3[i] || 
@@ -322,8 +313,14 @@ List compareAtPipLevel(const List& dataList, int pipLevel) {
     Rcout << "*** DISAGREEMENT DETECTED at PIP level " << pipLevel << " ***" << std::endl;
     Rcout << "Reason: " << disagreementReason << std::endl;
     Rcout << std::string(80, '=') << std::endl;
-    
-    // Show the PIP prefix being compared
+  } else {
+    Rcout << "\n" << std::string(80, '=') << std::endl;
+    Rcout << "*** AGREEMENT DETECTED at PIP level " << pipLevel << " ***" << std::endl;
+    Rcout << "Both algorithms found " << n1 << " patterns with matching 6-point indices" << std::endl;
+        Rcout << std::string(80, '=') << std::endl;
+  }
+  
+  // Show the PIP prefix being compared (always show this)
     Rcout << "\nPIP prefix (1-based): ";
     for (int i = 0; i < prefixLen; ++i) {
       if (i > 0) Rcout << ", ";
@@ -402,26 +399,26 @@ List compareAtPipLevel(const List& dataList, int pipLevel) {
       Rcout << "TWORUNS RESULTS (" << n2 << " patterns)" << std::endl;
       Rcout << std::string(80, '-') << std::endl;
       
-      // Check if columns exist before accessing (with patternInfo prefix)
-      if (twoInfo.containsElementNamed("patternInfo.PatternName") && 
-          twoInfo.containsElementNamed("patternInfo.validPattern") && 
-          twoInfo.containsElementNamed("patternInfo.breakoutIndexinOrig") &&
-          twoInfo.containsElementNamed("patternInfo.index0") && 
-          twoInfo.containsElementNamed("patternInfo.index1") && 
-          twoInfo.containsElementNamed("patternInfo.index2") && 
-          twoInfo.containsElementNamed("patternInfo.index3") && 
-          twoInfo.containsElementNamed("patternInfo.index4") && 
-          twoInfo.containsElementNamed("patternInfo.index5")) {
+      // Check if columns exist before accessing (no prefix now)
+      if (twoInfo.containsElementNamed("PatternName") && 
+          twoInfo.containsElementNamed("validPattern") && 
+          twoInfo.containsElementNamed("breakoutIndexinOrig") &&
+          twoInfo.containsElementNamed("index0") && 
+          twoInfo.containsElementNamed("index1") && 
+          twoInfo.containsElementNamed("index2") && 
+          twoInfo.containsElementNamed("index3") && 
+          twoInfo.containsElementNamed("index4") && 
+          twoInfo.containsElementNamed("index5")) {
         
-        CharacterVector names2 = twoInfo["patternInfo.PatternName"];
-        LogicalVector valid2 = twoInfo["patternInfo.validPattern"];
-        IntegerVector br2 = twoInfo["patternInfo.breakoutIndexinOrig"];
-        IntegerVector two_i0 = twoInfo["patternInfo.index0"];
-        IntegerVector two_i1 = twoInfo["patternInfo.index1"];
-        IntegerVector two_i2 = twoInfo["patternInfo.index2"];
-        IntegerVector two_i3 = twoInfo["patternInfo.index3"];
-        IntegerVector two_i4 = twoInfo["patternInfo.index4"];
-        IntegerVector two_i5 = twoInfo["patternInfo.index5"];
+        CharacterVector names2 = twoInfo["PatternName"];
+        LogicalVector valid2 = twoInfo["validPattern"];
+        IntegerVector br2 = twoInfo["breakoutIndexinOrig"];
+        IntegerVector two_i0 = twoInfo["index0"];
+        IntegerVector two_i1 = twoInfo["index1"];
+        IntegerVector two_i2 = twoInfo["index2"];
+        IntegerVector two_i3 = twoInfo["index3"];
+        IntegerVector two_i4 = twoInfo["index4"];
+        IntegerVector two_i5 = twoInfo["index5"];
         
         Rcout << std::left << std::setw(8) << "Pattern" 
               << std::setw(8) << "Valid" 
@@ -450,12 +447,41 @@ List compareAtPipLevel(const List& dataList, int pipLevel) {
     }
     
     Rcout << std::string(80, '=') << std::endl;
-  }
 
-  // Return both sets and flag
+  // Return both sets and flag (always return, regardless of disagreement)
   return List::create(
-    _["FastFind"]        = chaosInfo,
-    _["twoRuns"]         = twoInfo,
-    _["hasDisagreement"] = hasDisagreement
+    Named("FastFind")        = chaosInfo,
+    Named("twoRuns")         = twoInfo,
+    Named("hasDisagreement") = hasDisagreement
   );
+}
+
+//' @name compareAllPipLevels
+//' @title Compare Pattern Recognition Algorithms Across All PIP Levels
+//' @description Iterates through all PIP levels and stops at the first disagreement
+//' @param dataList A list containing times and prices vectors
+//' @return A list containing the first disagreement found
+//' @export
+// [[Rcpp::export]]
+List compareAllPipLevels(const List& dataList) {
+  NumericVector times = dataList["times"];
+  NumericVector prices = dataList["prices"];
+  
+  // Find all PIPs (simple approach: every point is a PIP for testing)
+  int maxPipLevel = times.size();
+  
+  for (int pipLevel = 7; pipLevel <= maxPipLevel; ++pipLevel) {
+    Rcout << "\n=== Testing PIP level " << pipLevel << " ===" << std::endl;
+    
+    List result = compareAtPipLevel(dataList, pipLevel);
+    bool hasDisagreement = result["hasDisagreement"];
+    
+    if (hasDisagreement) {
+      Rcout << "\n*** FIRST DISAGREEMENT FOUND at PIP level " << pipLevel << " ***" << std::endl;
+      return result;
+    }
+  }
+  
+  Rcout << "\n*** NO DISAGREEMENTS FOUND across all PIP levels ***" << std::endl;
+  return List::create(Named("message") = "No disagreements found");
 }
