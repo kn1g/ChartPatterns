@@ -1,119 +1,86 @@
 #include <Rcpp.h>
 #include <queue>
 #include <vector>
-#include <limits>
 #include <algorithm>
 using namespace Rcpp;
 
-// Struktur zur Repräsentation eines Segments zwischen zwei PIPs
 struct Segment {
-  int start;      // Index des linken Endpunkts (PIP)
-  int end;        // Index des rechten Endpunkts (PIP)
-  double error;   // Maximale quadratische Abweichung (Fehler) in diesem Segment
-  int maxIndex;   // Index, bei dem der Fehler maximal ist
+  int start;
+  int end;
+  double error;   // max squared deviation in (start,end)
+  int maxIndex;   // index attaining that error, -1 if none
 };
 
-// Vergleichsfunktion für die Priority Queue: Höchster Fehler zuerst
+// Deterministic comparator: larger error first;
+// if equal, prefer globally smaller maxIndex (leftmost);
+// then smaller start, then smaller end (for full determinism).
 struct SegmentCompare {
   bool operator()(const Segment& a, const Segment& b) const {
-    return a.error < b.error;
+    if (a.error != b.error)        return a.error < b.error;       // max-heap
+    if (a.maxIndex != b.maxIndex)  return a.maxIndex > b.maxIndex; // leftmost first
+    if (a.start != b.start)        return a.start > b.start;
+    return a.end > b.end;
   }
 };
 
-// Berechnet in einem Segment [start, end] (exklusive Endpunkte) den quadratischen Fehler 
-// zwischen den Originalwerten y und der linearen Interpolation zwischen (x[start], y[start]) und (x[end], y[end]).
-// Liefert den maximalen Fehler (Error) und den zugehörigen Index (maxIndex) zurück.
-double computeSegmentError(const std::vector<double>& x, const std::vector<double>& y, 
-                           int start, int end, int &maxIndex) {
-  double x1 = x[start], y1 = y[start];
-  double x2 = x[end], y2 = y[end];
-  double dx = x2 - x1;
-  if (dx == 0) dx = 1e-10;  // Absicherung gegen Division durch 0
-  double slope = (y2 - y1) / dx;
-  double maxError = 0.0;
-  maxIndex = -1;
-  for (int i = start + 1; i < end; i++) {
-    double interp = slope * (x[i] - x1) + y1;
-    double error = (y[i] - interp) * (y[i] - interp);
-    if (error > maxError) {
-      maxError = error;
-      maxIndex = i;
-    }
+static Segment computeSegment(const std::vector<double>& x,
+                              const std::vector<double>& y,
+                              int L, int R) {
+  Segment s; s.start = L; s.end = R; s.error = 0.0; s.maxIndex = -1;
+  if (R - L <= 1) return s;
+
+  const double x1 = x[L], y1 = y[L];
+  const double x2 = x[R], y2 = y[R];
+  double dx = (x2 - x1);
+  if (dx == 0.0) dx = 1e-10;                    // same guard as baseline
+  const double m = (y2 - y1) / dx;
+
+  // scan interior points; strict '>' keeps the first (leftmost) max
+  for (int i = L + 1; i < R; ++i) {
+    const double yi = m * (x[i] - x1) + y1;
+    const double e  = (y[i] - yi) * (y[i] - yi);
+    if (e > s.error) { s.error = e; s.maxIndex = i; }
   }
-  return maxError;
+  return s;
 }
 
+//' @name findPIPSelective
+//' @title findPIPSelective (segment/heap; deterministic leftmost tie-break)
+//' @description Greedy PIP selection by repeatedly splitting the segment whose
+//'   interior point yields the largest squared deviation. Ties are resolved to
+//'   match the baseline's global leftmost rule. Returns 0-based indices.
+//' @param x NumericVector of times
+//' @param y NumericVector of prices (same length as x)
+//' @return IntegerVector (length n) with 0-based picks in discovery order; unused entries remain -1
+//' @export
 // [[Rcpp::export]]
 IntegerVector findPIPSelective(NumericVector x, NumericVector y) {
-  int n = x.size();
-  int ny = y.size();
-  
-  if(n < 2 | n != ny) {
-    stop("Dataset must have at least two points");
-  }
-  
-  // Umwandeln in std::vector zur schnelleren Verarbeitung
-  std::vector<double> xvec(x.begin(), x.end());
-  std::vector<double> yvec(y.begin(), y.end());
-  
-  // Initialisiere das Ergebnisvektor (Länge = n) mit -1 wie im Originalcode
+  const int n = x.size();
+  if (n < 2 || y.size() != n) stop("x and y must have same length >= 2.");
+
+  std::vector<double> xv(x.begin(), x.end());
+  std::vector<double> yv(y.begin(), y.end());
+
   IntegerVector outResult(n, -1);
   outResult[0] = 0;
   outResult[1] = n - 1;
-  
-  // Priority Queue für Segmente (höchster Fehler zuerst)
-  std::priority_queue<Segment, std::vector<Segment>, SegmentCompare> segQueue;
-  
-  // Initiales Segment von Index 0 bis n-1
-  int maxIdx;
-  double err = computeSegmentError(xvec, yvec, 0, n - 1, maxIdx);
-  Segment initSeg;
-  initSeg.start = 0;
-  initSeg.end = n - 1;
-  initSeg.error = err;
-  initSeg.maxIndex = maxIdx;
-  segQueue.push(initSeg);
-  
-  // Die Originalfunktion läuft von z=2 bis z < n. In jeder Iteration wird der Punkt
-  // mit dem maximalen Fehler (über alle Punkte) als neuer PIP gewählt und in outResult[z] 
-  // abgelegt. Falls kein signifikanter Fehler mehr gefunden wird (maxIndex == -1 oder error == 0),
-  // wird vorzeitig zurückgegeben.
-  for (int z = 2; z < n; z++) {
-    if (segQueue.empty()) break; // Keine weiteren Segmente
-    Segment seg = segQueue.top();
-    segQueue.pop();
-    
-    // Falls kein neuer PIP gefunden wurde, entspricht newPIP == -1 oder der Fehler ist 0
-    if (seg.maxIndex == -1 || seg.error == 0) {
-      break;
-    }
-    
-    int newPIP = seg.maxIndex;
-    outResult[z] = newPIP;
-    
-    // Nun teilen wir das aktuelle Segment in zwei Teilsegmente:
-    // [seg.start, newPIP] und [newPIP, seg.end]
-    if (newPIP - seg.start > 1) { // Es gibt mindestens einen inneren Punkt
-      int maxIdxLeft;
-      double errLeft = computeSegmentError(xvec, yvec, seg.start, newPIP, maxIdxLeft);
-      Segment leftSeg;
-      leftSeg.start = seg.start;
-      leftSeg.end = newPIP;
-      leftSeg.error = errLeft;
-      leftSeg.maxIndex = maxIdxLeft;
-      segQueue.push(leftSeg);
-    }
-    if (seg.end - newPIP > 1) {
-      int maxIdxRight;
-      double errRight = computeSegmentError(xvec, yvec, newPIP, seg.end, maxIdxRight);
-      Segment rightSeg;
-      rightSeg.start = newPIP;
-      rightSeg.end = seg.end;
-      rightSeg.error = errRight;
-      rightSeg.maxIndex = maxIdxRight;
-      segQueue.push(rightSeg);
-    }
+
+  std::priority_queue<Segment, std::vector<Segment>, SegmentCompare> pq;
+  pq.push(computeSegment(xv, yv, 0, n - 1));
+
+  for (int z = 2; z < n; ++z) {
+    if (pq.empty()) break;
+
+    Segment seg = pq.top(); pq.pop();
+    if (seg.maxIndex == -1 || seg.error == 0.0) break; // nothing left to split
+
+    const int pick = seg.maxIndex;
+    outResult[z] = pick;
+
+    // push subsegments (only if they have interior)
+    if (pick - seg.start > 1) pq.push(computeSegment(xv, yv, seg.start, pick));
+    if (seg.end - pick > 1)   pq.push(computeSegment(xv, yv, pick, seg.end));
   }
-  
+
   return outResult;
 }

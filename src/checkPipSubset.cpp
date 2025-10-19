@@ -8,8 +8,7 @@ using namespace Rcpp;
 DataFrame twoRuns(const List& dataList);
 Rcpp::List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
                                  NumericVector Original_times,
-                                 NumericVector Original_prices,
-                                 bool debug = false);
+                                 NumericVector Original_prices);
 
 #pragma GCC optimize("O3,unroll-loops,inline-functions")
 #pragma GCC target("native")

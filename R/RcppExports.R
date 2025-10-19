@@ -50,7 +50,6 @@ FastFindII <- function(PrePro_indexFilter, Original_times, Original_prices) {
 #' @param PrePro_indexFilter Vector of indices identifying pivot points in the original data series
 #' @param Original_times Vector with timestamps or indices for each data point
 #' @param Original_prices Vector with price values corresponding to each timestamp
-#' @param debug Boolean flag to enable detailed debugging output
 #' @return Returns a list containing:
 #'    - patternInfo: DataFrame with pattern identification and trend information
 #'    - Features2: DataFrame with pattern point timestamps and prices
@@ -62,8 +61,8 @@ FastFindII <- function(PrePro_indexFilter, Original_times, Original_prices) {
 NULL
 
 #' @export
-FastFindII_chaosRegin <- function(PrePro_indexFilter, Original_times, Original_prices, debug = FALSE) {
-    .Call(`_ChartPatterns_FastFindII_chaosRegin`, PrePro_indexFilter, Original_times, Original_prices, debug)
+FastFindII_chaosRegin <- function(PrePro_indexFilter, Original_times, Original_prices) {
+    .Call(`_ChartPatterns_FastFindII_chaosRegin`, PrePro_indexFilter, Original_times, Original_prices)
 }
 
 #' @name fastFind
@@ -98,6 +97,10 @@ twoRuns <- function(dataList) {
     .Call(`_ChartPatterns_twoRuns`, dataList)
 }
 
+twoRuns_optimized <- function(dataList) {
+    .Call(`_ChartPatterns_twoRuns_optimized`, dataList)
+}
+
 #' @name UltraFastFind
 #' @title Ultra Optimized Pattern Detection: SHS and iSHS
 #' @description High-performance implementation for detecting Shoulder-Head-Shoulder (SHS) and 
@@ -126,6 +129,10 @@ anotherShittyVersion <- function(dataList) {
     .Call(`_ChartPatterns_anotherShittyVersion`, dataList)
 }
 
+augment_breakout_windows_safe <- function(dataList, patternsSEXP) {
+    .Call(`_ChartPatterns_augment_breakout_windows_safe`, dataList, patternsSEXP)
+}
+
 checkPatternRecognitionAgreement <- function(dataList) {
     .Call(`_ChartPatterns_checkPatternRecognitionAgreement`, dataList)
 }
@@ -138,18 +145,20 @@ compareAtPipLevel <- function(dataList, pipLevel) {
     .Call(`_ChartPatterns_compareAtPipLevel`, dataList, pipLevel)
 }
 
-#' @name compareAllPipLevels
-#' @title Compare Pattern Recognition Algorithms Across All PIP Levels
-#' @description Iterates through all PIP levels and stops at the first disagreement
-#' @param dataList A list containing times and prices vectors
-#' @return A list containing the first disagreement found
-#' @export
 compareAllPipLevels <- function(dataList) {
     .Call(`_ChartPatterns_compareAllPipLevels`, dataList)
 }
 
+checkWindowCreationDiff <- function(dataList) {
+    .Call(`_ChartPatterns_checkWindowCreationDiff`, dataList)
+}
+
 compareExtremaWindows <- function(prices, PIPs_R, maxLevel) {
     .Call(`_ChartPatterns_compareExtremaWindows`, prices, PIPs_R, maxLevel)
+}
+
+compute_cond_uncond_cpp <- function(prices, subper_idx, breakouts, horizons, d) {
+    .Call(`_ChartPatterns_compute_cond_uncond_cpp`, prices, subper_idx, breakouts, horizons, d)
 }
 
 #' @name debugHelperPatternRex
@@ -161,6 +170,14 @@ compareExtremaWindows <- function(prices, PIPs_R, maxLevel) {
 #' @export
 debugHelperPatternRex <- function(dataList, patternRecognitionFunction, twoRuns) {
     invisible(.Call(`_ChartPatterns_debugHelperPatternRex`, dataList, patternRecognitionFunction, twoRuns))
+}
+
+debugTurningPointDetectors <- function(dataList) {
+    invisible(.Call(`_ChartPatterns_debugTurningPointDetectors`, dataList))
+}
+
+dedupe_patterns_indices_fast <- function(df) {
+    .Call(`_ChartPatterns_dedupe_patterns_indices_fast`, df)
 }
 
 #' @export
@@ -176,6 +193,28 @@ fastPatternRexOptimized <- function(dataList) {
     .Call(`_ChartPatterns_fastPatternRexOptimized`, dataList)
 }
 
+#' @name findPIP
+#' @title findPIP (baseline, global scan; deterministic leftmost tie-break)
+#' @description Greedy PIP selection by global max squared error to the current
+#'   piecewise-linear fit. Ties are broken by picking the globally leftmost index.
+#'   Returns 0-based indices in discovery order.
+#' @param x NumericVector of times
+#' @param y NumericVector of prices (same length as x)
+#' @return IntegerVector (length n) with 0-based picks in discovery order; unused entries remain -1
+#' @export
+findPIP <- function(x, y) {
+    .Call(`_ChartPatterns_findPIP`, x, y)
+}
+
+#' @name findPIPSelective
+#' @title findPIPSelective (segment/heap; deterministic leftmost tie-break)
+#' @description Greedy PIP selection by repeatedly splitting the segment whose
+#'   interior point yields the largest squared deviation. Ties are resolved to
+#'   match the baseline's global leftmost rule. Returns 0-based indices.
+#' @param x NumericVector of times
+#' @param y NumericVector of prices (same length as x)
+#' @return IntegerVector (length n) with 0-based picks in discovery order; unused entries remain -1
+#' @export
 findPIPSelective <- function(x, y) {
     .Call(`_ChartPatterns_findPIPSelective`, x, y)
 }
@@ -262,6 +301,10 @@ incrementalPatternRex <- function(dataList) {
 #' @export
 linearInterpolation <- function(x1, x2, y1, y2, atPosition) {
     .Call(`_ChartPatterns_linearInterpolation`, x1, x2, y1, y2, atPosition)
+}
+
+testZigzagTurningPoints <- function() {
+    invisible(.Call(`_ChartPatterns_testZigzagTurningPoints`))
 }
 
 #' @name safeLinearInterpolation

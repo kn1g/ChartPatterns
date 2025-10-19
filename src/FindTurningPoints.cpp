@@ -27,10 +27,15 @@ IntegerVector FindTurningPoints(NumericVector data) {
      b = data[i];
      c = data[i+1];
      k = 1;
-     while((i+k) < data.size() && b == c){
-       ++k;
-       c = data[i+k];
-     }
+     k = 1;
+
+      // advance k while the *next* element equals b, but never read past the end
+      while ((i + k) < (int)data.size() && data[i + k] == b) {
+        ++k;
+      }
+      // c is the first non-equal after the plateau, or b itself if we ran off the end
+      c = ((i + k) < (int)data.size()) ? data[i + k] : b;
+
 
      if((a < b && b > c) || (a > b && b < c)){
        ++j;

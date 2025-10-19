@@ -26,9 +26,9 @@ List helpPatternRex(const List& dataList, Function patternRecognitionFunction) {
     List SHSFormations;
 
     // Only meaningful when we have >6 pivots
-    if (num_PIP > 7) {
+    if (num_PIP >= 6) {
         // i is the index of the last pivot included in the prefix
-        for (int i = 7; i < num_PIP - 1; ++i) {
+        for (int i = 5; i < num_PIP - 1; ++i) {
             // Build 0-based, sorted pivot indices for this prefix of size i+1
             IntegerVector indices = PIPData[Rcpp::Range(0, i)] - 1;
             std::sort(indices.begin(), indices.end());
@@ -38,7 +38,7 @@ List helpPatternRex(const List& dataList, Function patternRecognitionFunction) {
             indices = indices[tp];
 
             // Only proceed when still >6 pivots
-            if (indices.size() > 7) {
+            if (indices.size() >= 6) {
                 // Call the pattern-recognition function
                 SEXP tmp = patternRecognitionFunction(indices, date, price);
                 // Wrap into a List for inspection

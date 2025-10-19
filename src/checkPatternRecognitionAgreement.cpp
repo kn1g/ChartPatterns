@@ -7,8 +7,7 @@ using namespace Rcpp;
 // Forward declaration for chaos regin
 Rcpp::List FastFindII_chaosRegin(IntegerVector PrePro_indexFilter,
                                  NumericVector Original_times,
-                                 NumericVector Original_prices,
-                                 bool debug = false);
+                                 NumericVector Original_prices);
 
 // Forward declaration for twoRuns
 DataFrame twoRuns(const List& dataList);
@@ -234,7 +233,7 @@ DataFrame checkPatternRecognitionAgreement(const List& dataList) {
                 // Convert std::vector<int> to IntegerVector for FastFind
                 IntegerVector windowExtrema_iv(windowExtrema_vec.begin(), windowExtrema_vec.end());
                 try {
-                  chaosResult = FastFindII_chaosRegin(windowExtrema_iv, times, prices, false);
+                  chaosResult = FastFindII_chaosRegin(windowExtrema_iv, times, prices);
                 } catch (...) {
                   continue; // Skip on error
                 }
@@ -387,7 +386,7 @@ DataFrame checkPatternRecognitionAgreement(const List& dataList) {
            Rcout << "=== FastFind Debug Analysis ===" << std::endl;
            try {
              IntegerVector windowExtrema_iv_debug(windowExtrema_vec.begin(), windowExtrema_vec.end());
-             FastFindII_chaosRegin(windowExtrema_iv_debug, times, prices, true);
+             FastFindII_chaosRegin(windowExtrema_iv_debug, times, prices);
            } catch (...) {
              Rcout << "FastFind debug call failed" << std::endl;
            }

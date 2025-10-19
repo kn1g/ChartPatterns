@@ -34,6 +34,8 @@
    // Initiierung einiger Rechenvariablen
    double neckline_linearInterpolatedPointAtj;
    
+   // PatternName
+   std::vector<std::string> PatternName;
    // Valid pattern
    std::vector<bool> validPattern;
    
@@ -59,8 +61,6 @@
    std::vector<double> priceStamp5;
    std::vector<double> priceStampBreakOut;
    
-   std::vector<std::string> PatternName;
-   
    // Trendmessung
    // Price and Times of Trend Start and Trend end
    std::vector<double> TrendBeginnPreis;  
@@ -83,9 +83,12 @@
    std::vector<double> relRendite2V;
    std::vector<double> relRendite4V;
    
+   int n = QuerySeries_prices.size();
+
+   if (n < 6) return Rcpp::List();
    
    // Main pattern detection loop
-   for(int i=0; i < (QuerySeries_prices.size() - 6); ++i){
+   for(int i = 0; i <= n - 6; i++){
      
      // SHS DETECTION (Shoulder-Head-Shoulder)
      // Check if the points satisfy basic SHS conditions and neckline relationships

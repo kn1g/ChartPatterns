@@ -15,6 +15,7 @@ dataList <- list(
   TSData  = list(DATE = DATE, PRICE = PRICE),
   PIPData = USAll_withPIPs[[dataN]]$PIPData
 )
+
 dataList_sortedPIPs <- list(
   TSData  = list(DATE = DATE, PRICE = PRICE),
   PIPData = indices
@@ -90,28 +91,30 @@ compPatSetsSam <- function(y,   # dataframe
 # --- 1) Benchmark performance ---
 benchmark_results <- microbenchmark(
 
-  fastPatternRexOptimized  = { res1 <- fastPatternRexOptimized(dataList_sortedPIPs )},
-  incrementalOnePass    = { res2 <- incrementalOnePass(dataList) },
-  FastFindII_chaos    = { res3 <- helpPatternRex(dataList,    FastFindII_chaosRegin) },
-  fastFind_chaos      = { res4 <- helpPatternRex(dataList,    fastFind_chaosRegin) },
-  UltraFastFind       = { res5 <- helpPatternRex(dataList,    UltraFastFind) },
-  fastDetectSHSiSHS   = { res6 <- helpPatternRex(dataList,    fastDetectSHSiSHS) },
-  anotherShittyVersion         = { res7 <- anotherShittyVersion(dataList) },
-  detectSHSPatterns_111  = { res8 <- detectSHSPatterns_111(dataList)},
+  # fastPatternRexOptimized  = { res1 <- fastPatternRexOptimized(dataList_sortedPIPs )},
+  # incrementalOnePass    = { res2 <- incrementalOnePass(dataList) },
+  # FastFindII_chaos    = { res3 <- helpPatternRex(dataList,    FastFindII_chaosRegin) },
+  #fastFind_chaos      = { res4 <- helpPatternRex(dataList,    fastFind_chaosRegin) },
+  # UltraFastFind       = { res5 <- helpPatternRex(dataList,    UltraFastFind) },
+  # fastDetectSHSiSHS   = { res6 <- helpPatternRex(dataList,    fastDetectSHSiSHS) },
+  # anotherShittyVersion         = { res7 <- anotherShittyVersion(dataList) },
+  # detectSHSPatterns_111  = { res8 <- detectSHSPatterns_111(dataList)},
   
   # incrementalOnePass_IV  = { res9 <- incrementalOnePass_IV(dataList_sortedPIPs)},
-  debug_incrementalOnePass  = { res10 <- debug_incrementalOnePass(dataList_sortedPIPs)},
-  fastFind_chaosRegin  = { res12 <- helpPatternRex(dataList,    FastFindII_chaosRegin)},
-  FastFindII          = { res13 <- helpPatternRex(dataList,    FastFindII) }, 
-  fastFind          = { res14 <- helpPatternRex(dataList,    fastFind) }, 
-  FastFindII_chaosRegin          = { res14 <- helpPatternRex(dataList,    FastFindII_chaosRegin) },
-  fastPatternRexOptimized_bkp  = { res15 <- fastPatternRexOptimized_bkp(dataList)},
-  findPatterns        = { res16 <- helpPatternRex(dataList,    findPatterns) },
-  fastCompletePatternScan  = { res17 <- incrementalSingleApproachIII(dataList_sortedPIPs)},
-  twoRuns  = { res18 <- twoRuns(dataList)},
+  # debug_incrementalOnePass  = { res10 <- debug_incrementalOnePass(dataList_sortedPIPs)},
+  # fastFind_chaosRegin  = { res12 <- helpPatternRex(dataList,    FastFindII_chaosRegin)},
+  # FastFindII          = { res13 <- helpPatternRex(dataList,    FastFindII) }, 
+  # fastFind          = { res14 <- helpPatternRex(dataList,    fastFind) }, 
+  # FastFindII_chaosRegin          = { res14 <- helpPatternRex(dataList,    FastFindII_chaosRegin) },
+  # fastPatternRexOptimized_bkp  = { res15 <- fastPatternRexOptimized_bkp(dataList)},
+  # findPatterns        = { res16 <- helpPatternRex(dataList,    findPatterns) },
+  # fastCompletePatternScan  = { res17 <- incrementalSingleApproachIII(dataList_sortedPIPs)},
+  
+  twoRuns  = { res18 <- twoRuns(dataList) },
+  twoRunsOpt = { res19 <- twoRuns_optimized(dataList) },
   
 
-  times = 10
+  times = 5
 )
 
 print(benchmark_results)
